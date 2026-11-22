@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { AppData } from '../App'
 import Icon from '../components/Icon'
 import { ItemRow, SectionHeading, TopBar } from '../components/ui'
@@ -6,6 +6,7 @@ import { addDays, daysBetween, nextSchoolDay, todayISO } from '../lib/dates'
 import { subjectBase, SUBJECT_SETS, subjectColor, subjectOptionLabel, OTHER_SUBJECT, TYPE_LABEL } from '../lib/homework'
 import { canSeeHomework } from '../lib/class-choices'
 import { store, type Item, type ItemType, type NewItem } from '../lib/store'
+import { clearHomeworkDraft, readHomeworkDraft, saveHomeworkDraft } from '../lib/homework-draft'
 
 const TYPES: ItemType[] = ['daily', 'project', 'test', 'other']
 
@@ -16,12 +17,16 @@ const blank = (): NewItem => {
 
 export default function Post({ data }: { data: AppData }) {
   if (!data.editor || !data.user) return null
-  return <Editor data={data} />
+  return <Editor key={data.user.id} data={data} userId={data.user.id} />
 }
 
 
-function Editor({ data }: { data: AppData }) {
-  const [form, setForm] = useState<NewItem>(blank)
+function Editor({ data, userId }: { data: AppData; userId: string }) {
+  const [savedOnOpen] = useState(() => readHomeworkDraft(userId))
+  const [form, setForm] = useState<NewItem>(() => savedOnOpen ?? blank())
+  const formRef = useRef(form)
+  const [hasDraft, setHasDraft] = useState(!!savedOnOpen)
+  const [draftSaved, setDraftSaved] = useState(!!savedOnOpen)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [typingSubject, setTypingSubject] = useState(false)
   const [openSet, setOpenSet] = useState<string | null>(null)
@@ -51,15 +56,26 @@ function Editor({ data }: { data: AppData }) {
     typingSubject || (form.subject !== '' && !subjects.includes(form.subject) && !inASet.has(form.subject.toLowerCase()))
   const gap = daysBetween(form.assigned_date, form.due_date)
 
-  const set = <K extends keyof NewItem>(k: K, v: NewItem[K]) => setForm((f) => ({ ...f, [k]: v }))
+  const updateForm = (next: NewItem) => {
+    formRef.current = next
+    setForm(next)
+    if (!editingId) {
+      setHasDraft(true)
+      setDraftSaved(saveHomeworkDraft(userId, next))
+    }
+  }
 
-  const setType = (type: ItemType) =>
-    setForm((f) => ({
-      ...f,
+  const set = <K extends keyof NewItem>(k: K, v: NewItem[K]) => updateForm({ ...formRef.current, [k]: v })
+
+  const setType = (type: ItemType) => {
+    const current = formRef.current
+    updateForm({
+      ...current,
       type,
       // Long-term work is rarely due tomorrow; nudge the default out a week.
-      due_date: !editingId && type !== 'daily' && f.due_date === nextSchoolDay(f.assigned_date) ? addDays(f.assigned_date, 7) : f.due_date,
-    }))
+      due_date: !editingId && type !== 'daily' && current.due_date === nextSchoolDay(current.assigned_date) ? addDays(current.assigned_date, 7) : current.due_date,
+    })
+  }
 
   const pickSubject = (s: string) => {
     setTypingSubject(false)
@@ -86,18 +102,35 @@ function Editor({ data }: { data: AppData }) {
       notes: form.notes?.trim() || null,
       link: form.link?.trim() || null,
     }
+    let saved = false
     try {
       if (editingId) await store.update(editingId, clean)
       else await store.add(clean)
+      saved = true
+      if (editingId) {
+        // Editing an existing item never replaces a separate new-item draft.
+        const draft = readHomeworkDraft(userId)
+        const next = draft ?? { ...blank(), type: form.type, assigned_date: form.assigned_date, due_date: form.due_date }
+        formRef.current = next
+        setForm(next)
+        setHasDraft(!!draft)
+        setDraftSaved(!!draft)
+      } else {
+        clearHomeworkDraft(userId)
+        setHasDraft(false)
+        setDraftSaved(false)
+        // Keep type and dates so posting several subjects in a row is quick.
+        const next = { ...blank(), type: form.type, assigned_date: form.assigned_date, due_date: form.due_date }
+        formRef.current = next
+        setForm(next)
+      }
+      setTypingSubject(false)
+      setEditingId(null)
       await data.reload()
       setFlash(editingId ? 'Saved changes' : `Added ${subjectOptionLabel(clean.subject)}: ${clean.title}`)
       setTimeout(() => setFlash(null), 2500)
-      // Keep type and dates so posting several subjects in a row is quick.
-      setForm((f) => ({ ...blank(), type: f.type, assigned_date: f.assigned_date, due_date: f.due_date }))
-      setTypingSubject(false)
-      setEditingId(null)
     } catch (e) {
-      setErr((e as Error).message)
+      setErr(saved ? `Homework was saved, but the board could not refresh: ${(e as Error).message}` : (e as Error).message)
     } finally {
       setBusy(false)
     }
@@ -107,6 +140,7 @@ function Editor({ data }: { data: AppData }) {
     const { id, ...rest } = i
     setEditingId(id)
     setTypingSubject(false)
+    formRef.current = rest
     setForm(rest)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -122,9 +156,27 @@ function Editor({ data }: { data: AppData }) {
   }
 
   const cancelEdit = () => {
+    const draft = readHomeworkDraft(userId)
+    const next = draft ?? blank()
     setEditingId(null)
     setTypingSubject(false)
-    setForm(blank())
+    formRef.current = next
+    setForm(next)
+    setHasDraft(!!draft)
+    setDraftSaved(!!draft)
+  }
+
+  const discardDraft = () => {
+    if (!confirm('Discard this unsaved homework draft?')) return
+    clearHomeworkDraft(userId)
+    const next = blank()
+    formRef.current = next
+    setForm(next)
+    setTypingSubject(false)
+    setOpenSet(null)
+    setHasDraft(false)
+    setDraftSaved(false)
+    setErr(null)
   }
 
   return (
@@ -269,6 +321,13 @@ function Editor({ data }: { data: AppData }) {
             <span className="field-label">Link <span className="faint">· optional</span></span>
             <input type="url" value={form.link ?? ''} onChange={(e) => set('link', e.target.value)} placeholder="https://" />
           </label>
+
+          {!editingId && hasDraft && <div className="draft-row">
+            <span className={`small ${draftSaved ? 'muted' : 'danger'}`} role={draftSaved ? 'status' : 'alert'}>
+              {draftSaved ? 'Draft saved on this device' : 'Draft could not be saved on this device'}
+            </span>
+            <button type="button" className="link-btn" disabled={busy} onClick={discardDraft}>Discard Draft</button>
+          </div>}
 
           {err && <div className="alert error">{err}</div>}
           {flash && <div className="alert ok"><Icon name="check" size={16} stroke={2.2} />{flash}</div>}

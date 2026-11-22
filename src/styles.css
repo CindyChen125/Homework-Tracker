@@ -788,6 +788,8 @@ button.week-cell:hover { background: var(--surface-2); }
 .hint-pill.warn { background: var(--warn-soft); color: var(--warn); }
 .form-actions { display: flex; gap: 10px; }
 .form-actions .btn-primary { flex-grow: 1; }
+.draft-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.draft-row .link-btn { white-space: nowrap; }
 
 .seg { display: grid; gap: 6px; padding: 4px; background: var(--line-soft); border-radius: 14px; }
 [data-theme='dark'] .seg { background: var(--surface-2); }
