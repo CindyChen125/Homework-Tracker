@@ -34,7 +34,7 @@ globalThis.currentUserTestClient = {
     },
   },
   auth: {
-    getSession: async () => state.session,
+    getSession: async () => { state.sessionReads++; return state.session },
     onAuthStateChange(listener) { state.authListener = listener; return { data: { subscription: { unsubscribe() { state.unsubscribed = true } } } } },
     async signOut(options) { state.signOutOptions = options; return { error: state.signOutError ?? null } },
     async signUp(input) { state.signup = input; return { data: { session: state.signupSession ?? null }, error: state.signupError ?? null } },
@@ -62,7 +62,7 @@ globalThis.currentUserTestClient = {
 }
 const { store, canEdit, isAdmin } = await import('../src/lib/store.ts')
 const reset = (profile = { data: null, error: null }) => {
-  state = { session: { data: { session: { user } }, error: null }, profile, queries: 0 }
+  state = { session: { data: { session: { user } }, error: null }, profile, queries: 0, sessionReads: 0 }
 }
 const assertReader = async () => {
   const account = await store.currentUser()
@@ -135,17 +135,26 @@ test('no session or an authentication error denies access without a profile quer
   }
 })
 
+test('a Supabase auth event reuses its session identity without another getSession call', async () => {
+  reset({ data: { ...user, role: 'reader', ...classes }, error: null })
+  const account = await store.currentUser(user)
+  assert.equal(account.id, user.id)
+  assert.equal(state.sessionReads, 0)
+  assert.equal(state.queries, 1)
+})
+
 test('Supabase persists sessions, refreshes tokens and processes confirmation links', () => {
   assert.deepEqual(globalThis.currentUserTestOptions.auth, { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true })
 })
 
 test('session events forward synchronously without querying profiles and unsubscribe', () => {
   reset(); const events = []
-  const unsubscribe = store.subscribeAuth(signedIn => events.push(signedIn))
+  const unsubscribe = store.subscribeAuth((event, identity) => events.push([event, identity]))
+  state.authListener('INITIAL_SESSION', { user })
   state.authListener('SIGNED_IN', { user })
   state.authListener('TOKEN_REFRESHED', { user })
   state.authListener('SIGNED_OUT', null)
-  assert.deepEqual(events, [true,true,false])
+  assert.deepEqual(events, [['INITIAL_SESSION',user],['SIGNED_IN',user],['TOKEN_REFRESHED',user],['SIGNED_OUT',null]])
   assert.equal(state.queries,0)
   unsubscribe(); assert.equal(state.unsubscribed,true)
 })

@@ -60,7 +60,7 @@ export default function Auth({ error, onAuthenticated, onSignOut }: {
             <p className="lead">{signingUp ? 'Enter each email and password twice so typing mistakes do not lock you out.' : 'Sign in to view homework, class news and shared files.'}</p>
           </header>
           {store.mode === 'demo' && <p className="alert" role="status">Sign in is not configured. An administrator needs to connect Supabase. No class data is available here.</p>}
-          {error && <div className="alert error" role="alert"><p>{error}</p><button className="link-btn" onClick={() => { void onSignOut() }}>Retry sign out</button></div>}
+          {error && <div className="alert error" role="alert"><p>{error}</p>{error.startsWith('Sign out could not finish') && <button className="link-btn" onClick={() => { void onSignOut() }}>Retry sign out</button>}</div>}
           <form className="signin-card" onSubmit={submit} aria-busy={busy}>
               <fieldset disabled={busy || store.mode === 'demo'} className="auth-fields">
                 <legend className="sr-only">{signingUp ? 'Sign up details' : 'Sign in details'}</legend>

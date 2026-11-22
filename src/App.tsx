@@ -82,14 +82,11 @@ export default function App() {
   const auth = useSyncExternalStore(session.subscribe, session.getSnapshot)
   useEffect(() => session.start(), [session])
   useEffect(() => {
-    if (auth.status !== 'signed-in') document.title = 'Sign in · Classboard'
+    if (auth.status === 'signed-out') document.title = 'Sign in · Classboard'
+    if (auth.status === 'checking') document.title = 'Classboard'
   }, [auth.status])
-  if (auth.status === 'checking') return (
-    <main className="auth-page" aria-busy="true">
-      <div className="signin"><div className="signin-body"><p role="status" aria-live="polite">Checking your session…</p></div></div>
-    </main>
-  )
-  if (!auth.user) return <Auth error={auth.error} onAuthenticated={session.refresh} onSignOut={session.signOut} />
+  if (auth.status === 'checking') return null
+  if (!auth.user) return <Auth error={auth.error} onAuthenticated={session.authenticated} onSignOut={session.signOut} />
   if (!auth.user.ec_class || !auth.user.ee_class || !auth.user.math_class) return <ChooseClasses onSaved={session.refresh} onSignOut={session.signOut} />
   return <Classroom key={`${auth.user.id}-${auth.user.role}-${!!auth.user.news_manager}`} user={auth.user} signOut={session.signOut} refreshUser={session.refresh} />
 }
@@ -199,13 +196,16 @@ function Classroom({ user, signOut, refreshUser }: { user: Account; signOut: () 
       setRoute(readRoute())
     }
     window.addEventListener('hashchange', onHash)
-    reload()
-    reloadSchedule()
-    reloadMaterials()
     return () => {
       window.removeEventListener('hashchange', onHash)
     }
-  }, [reload, reloadSchedule, reloadMaterials])
+  }, [])
+
+  useEffect(() => { void reload() }, [reload])
+  useEffect(() => {
+    void reloadSchedule()
+    void reloadMaterials()
+  }, [reloadSchedule, reloadMaterials])
 
   useEffect(() => {
     if (requestedRoute !== route) location.replace('#/')

@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { addDays, nextSchoolDay, todayISO } from './dates'
 import { DEFAULT_TIMETABLE, type SlotChange } from './schedule'
+import type { AuthIdentity } from './auth-session'
 import { fetchAllPages } from './pagination'
 import { demoNewsStore, supabaseNewsStore } from './news-store'
 import { demoStudentNotesStore, supabaseStudentNotesStore } from './student-notes-store'
@@ -82,9 +83,9 @@ export interface Store {
   /** A URL the browser can open for this material. */
   fileUrl(m: Material): Promise<string>
   /** The signed-in account, or null. Unconfigured demo mode never authenticates. */
-  currentUser(): Promise<Account | null>
+  currentUser(identity?: AuthIdentity): Promise<Account | null>
   /** Session events, including other tabs and token refresh. Do not query inside the listener. */
-  subscribeAuth(listener: (signedIn: boolean) => void): () => void
+  subscribeAuth(listener: (event: string, identity: AuthIdentity | null) => void): () => void
   signIn(email: string, password: string): Promise<void>
   /** Creates a reader account. An admin can raise it to editor afterwards. */
   signUp(email: string, password: string, name: string, ecClass: string, eeClass: string, mathClass: string): Promise<void>
@@ -172,10 +173,14 @@ function supabaseStore(sb: SupabaseClient): Store {
     async fileUrl(m) {
       return check(await sb.storage.from(BUCKET).createSignedUrl(m.file_path, 60)).data!.signedUrl
     },
-    async currentUser() {
-      const { data, error: sessionError } = await sb.auth.getSession()
-      const user = data.session?.user
-      if (sessionError || !user) return null
+    async currentUser(identity) {
+      let user = identity
+      if (!user) {
+        const { data, error } = await sb.auth.getSession()
+        if (error) return null
+        user = data.session?.user
+      }
+      if (!user) return null
       const reader: Account = {
         id: user.id,
         email: user.email ?? '',
@@ -234,7 +239,7 @@ function supabaseStore(sb: SupabaseClient): Store {
       check(await sb.auth.updateUser({ password }))
     },
     subscribeAuth(listener) {
-      const { data } = sb.auth.onAuthStateChange((_event, session) => listener(!!session))
+      const { data } = sb.auth.onAuthStateChange((event, session) => listener(event, session?.user ?? null))
       return () => data.subscription.unsubscribe()
     },
     async signOut() {
@@ -381,7 +386,7 @@ function demoStore(): Store {
     async currentUser() {
       return null
     },
-    subscribeAuth() { return () => {} },
+    subscribeAuth(listener) { listener('INITIAL_SESSION', null); return () => {} },
     async signIn() { throw new Error('Connect Supabase to enable sign in. Local demo mode does not authenticate users.') },
     async signUp() {
       throw new Error('Connect Supabase to enable registration.')

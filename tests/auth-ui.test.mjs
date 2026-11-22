@@ -37,14 +37,14 @@ const record=name=>{ state.reads.push(name) }
 globalThis.authUiStore={
   mode:'supabase',
   currentUser:()=>state.lookup(),
-  subscribeAuth:fn=>{ listener=fn; return()=>{ listener=null } },
-  signIn:async()=>{ if(state.signInError) throw Error('Invalid credentials'); state.lookup=async()=>reader; listener(true) },
+  subscribeAuth:fn=>{ listener=fn; if(!state.deferInitial) fn('INITIAL_SESSION',state.initialIdentity); return()=>{ listener=null } },
+  signIn:async()=>{ if(state.signInError) throw Error('Invalid credentials'); state.lookup=async()=>reader; state.initialIdentity=reader; listener('SIGNED_IN',reader) },
   signUp:async(email,password,name,ec,ee,math)=>{
     state.signup={ email,password,name,ec,ee,math }; state.signupCalls=(state.signupCalls??0)+1
     if(state.signupPending) await state.signupPending
-    state.lookup=async()=>reader; listener(true)
+    state.lookup=async()=>reader; state.initialIdentity=reader; listener('SIGNED_IN',reader)
   },
-  signOut:async()=>{ state.lookup=async()=>null; listener(false) },
+  signOut:async()=>{ state.lookup=async()=>null; state.initialIdentity=null; listener('SIGNED_OUT',null) },
   saveClasses:async(ec,ee,math)=>{ state.savedClasses={ec,ee,math}; state.lookup=async()=>({...reader,ec_class:ec,ee_class:ee,math_class:math}) },
   changePassword:async password=>{ state.passwordChange=password },
   list:async()=>{ record('items'); return [] },materials:async()=>{ record('materials'); return [] },
@@ -60,9 +60,10 @@ const { default:Post }=await import('../src/pages/Post.tsx')
 const { default:People }=await import('../src/pages/People.tsx')
 const { default:Feedback }=await import('../src/pages/Feedback.tsx')
 const { default:Settings }=await import('../src/pages/Settings.tsx')
-const reset=(account=null)=>{ state={ lookup:async()=>account,reads:[] }; location.hash='#/' }
+const reset=(account=null)=>{ state={ lookup:async()=>account,initialIdentity:account,reads:[] }; location.hash='#/' }
 const text=root=>JSON.stringify(root.toJSON())
-async function mount(){ let root; await act(async()=>{ root=renderer.create(React.createElement(App)) }); return root }
+async function mount(){ let root; await act(async()=>{ root=renderer.create(React.createElement(App)) }); await act(async()=>{ await new Promise(resolve=>setTimeout(resolve,2)) }); return root }
+async function settleAuth(){ await act(async()=>{ await new Promise(resolve=>setTimeout(resolve,5)) }) }
 async function close(root){ await act(async()=>root.unmount()) }
 async function navigate(hash){ await act(async()=>{ location.replace(hash) }) }
 
@@ -79,14 +80,25 @@ test('signed-out deep links expose only authentication and fetch no class data',
   }
 })
 
-test('checking authentication never flashes protected content',async()=>{
-  reset(); let resolve; state.lookup=()=>new Promise(r=>{ resolve=r })
+test('pending authentication shows no page or misleading content',async()=>{
+  reset(); state.initialIdentity=reader; let resolve; state.lookup=()=>new Promise(r=>{ resolve=r })
   const root=await mount()
   try {
-    assert.match(text(root),/Checking your session/)
+    assert.equal(root.toJSON(),null)
     assert.equal(root.root.findAllByType('nav').length,0)
     assert.deepEqual(state.reads,[])
     await act(async()=>resolve(null))
+    assert.match(text(root),/Sign in/)
+  } finally { await close(root) }
+})
+
+test('a delayed persisted-session event never flashes the sign-in page',async()=>{
+  reset(); state.deferInitial=true
+  const root=await mount()
+  try {
+    assert.equal(root.toJSON(),null)
+    assert.deepEqual(state.reads,[])
+    await act(async()=>listener('INITIAL_SESSION',null))
     assert.match(text(root),/Sign in/)
   } finally { await close(root) }
 })
@@ -96,6 +108,7 @@ test('successful login redirects to Today, preserves restored sessions, and sign
   let root=await mount()
   try {
     await act(async()=>root.root.findByType('form').props.onSubmit({ preventDefault(){} }))
+    await settleAuth()
     assert.equal(location.hash,'#/')
     assert.match(text(root),/Coming Up/)
     assert.ok(state.reads.includes('items'))
@@ -227,6 +240,7 @@ test('matching signup confirmations create an immediate session without an email
       inputs[4].props.onChange({ target:{ value:'synthetic-password' } })
     })
     await act(async()=>root.root.findByType('form').props.onSubmit({ preventDefault(){} }))
+    await settleAuth()
     assert.deepEqual(state.signup,{ email:'New@Synthetic.Invalid',password:'synthetic-password',name:'New student',ec:'EC(H)',ee:'EE(H)',math:'Math(S+1)' })
     assert.match(text(root),/Coming Up/)
     assert.doesNotMatch(text(root),/Check your email/)
@@ -295,20 +309,21 @@ test('session expiry removes the class interface and role changes remove admin p
     await navigate('#/people')
     assert.equal(root.root.findAllByType(People).length,1)
     state.lookup=async()=>reader
-    await act(async()=>{ listener(true); await new Promise(resolve=>setTimeout(resolve,1)) })
+    await act(async()=>{ listener('SIGNED_IN',reader); await new Promise(resolve=>setTimeout(resolve,5)) })
     assert.equal(root.root.findAllByType(People).length,0)
     assert.equal(location.hash,'#/')
-    await act(async()=>listener(false))
+    await act(async()=>listener('SIGNED_OUT',null))
     assert.match(text(root),/Sign in/)
     assert.equal(root.root.findAllByType('nav').length,0)
   } finally { await close(root) }
 })
 
 test('failed initial authentication shows an error without loading class data',async()=>{
-  reset(); state.lookup=async()=>{ throw Error('Offline') }
+  reset(); state.initialIdentity=reader; state.lookup=async()=>{ throw Error('Offline') }
   const root=await mount()
   try {
     assert.match(text(root),/Could not check your session/)
+    assert.doesNotMatch(text(root),/Retry sign out/)
     assert.equal(root.root.findAllByType('nav').length,0)
     assert.deepEqual(state.reads,[])
   } finally { await close(root) }
