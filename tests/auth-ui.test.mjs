@@ -68,7 +68,7 @@ async function close(root){ await act(async()=>root.unmount()) }
 async function navigate(hash){ await act(async()=>{ location.replace(hash) }) }
 
 test('signed-out deep links expose only authentication and fetch no class data',async()=>{
-  for(const hash of ['#/','#/materials','#/people','#/post','#/news?view=birthdays','#/school-calendar','#/feedback']){
+  for(const hash of ['#/','#/materials','#/people','#/post','#/news?view=birthdays','#/school-calendar','#/feedback','#/study-hub?subject=physics&unit=motion&topic=speed']){
     reset(); location.hash=hash
     const root=await mount()
     try {
@@ -337,7 +337,7 @@ test('unified navigation preserves role filtering and accurate badges at every r
     try {
       const nav=root.root.findByProps({ 'aria-label':'Main navigation' })
       const hrefs=nav.findAllByType('a').map(link=>link.props.href)
-      assert.deepEqual(hrefs,['#/','#/schedule','#/school-calendar','#/materials','#/news','#/feedback','#/settings',...(role!=='reader'?['#/post']:[]),...(role==='admin'?['#/people']:[])])
+      assert.deepEqual(hrefs,['#/','#/schedule','#/school-calendar','#/materials','#/study-hub','#/news','#/feedback','#/settings',...(role!=='reader'?['#/post']:[]),...(role==='admin'?['#/people']:[])])
       const badges=root.root.findAll(node=>node.type==='span' && node.props['data-role'])
       assert.ok(badges.length>=2)
       for(const badge of badges) {

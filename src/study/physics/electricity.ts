@@ -1,0 +1,78 @@
+import type { Unit } from '../types'
+
+export const electricity: Unit[] = [
+  { id: 'static', title: 'Static electricity', topics: [
+    {
+      id: 'charge', title: 'Charge, charging and electric fields',
+      summary: 'Electric charge can be positive or negative. Like charges repel and unlike charges attract. Static electricity involves a buildup or separation of charge.',
+      concepts: ['Protons are positive and electrons negative. In ordinary charging, electrons transfer. An object losing electrons becomes positively charged.',
+        'Conductors let charges redistribute easily. Insulators hold charge near where it was placed. Friction can bring surfaces into close contact so electrons transfer.',
+        'An electric field gives the direction of force on a positive test charge. A charged object can attract a neutral object by shifting its charges slightly (polarization).',
+        'Grounding gives charge a path to or from Earth. A spark is a rapid discharge through air.'],
+      mistakes: ['Charge is conserved in an isolated system. Rubbing can separate existing charge between two objects.'],
+      example: 'Rub a balloon on dry hair. If electrons move from hair to balloon, the balloon becomes negative and the hair positive. Near a wall, charges in the wall shift slightly, causing attraction.',
+      practice: [['A neutral object gains electrons. What charge does it acquire?', 'A net negative charge.'], ['Two lightweight objects repel electrostatically. What can you infer about their net charges in the usual classroom model?', 'They have charges of the same sign. Attraction alone is less informative because a charged object can attract a neutral one.']],
+    },
+  ] },
+  { id: 'circuits', title: 'Electric circuits and Ohm’s law', topics: [
+    {
+      id: 'current-voltage', title: 'Current, voltage and resistance',
+      summary: 'A closed circuit provides a path for electric charge. A battery maintains a potential difference (voltage), which drives current through that path.',
+      concepts: ['Current is charge passing a point per second. Conventional current in an external circuit goes from positive to negative. Electrons in metal drift the opposite way.',
+        'Voltage measures energy transferred per unit charge. An ammeter is connected in series. A voltmeter is connected in parallel across a component.',
+        'Resistance measures opposition to current. For an ohmic resistor at constant temperature, doubling voltage doubles current. A filament lamp heats up and its resistance changes.'],
+      formulas: ['I=Q/t', 'V=E/Q', 'V=IR\\quad\\text{(constant }R\\text{ for an ohmic resistor)}'],
+      mistakes: ['Current is conserved through a component in a steady circuit. The component transfers energy from the circuit to its surroundings.'],
+      example: 'Apply 6 V to an ideal 12 Ω resistor. The current is $6/12=0.50\\,\\mathrm A$. Each coulomb transfers 6 J of energy in the resistor.',
+      practice: [['18 C pass a point in 6 s. Find current.', '$18/6=3\\,\\mathrm A$.'], ['An ohmic resistor has 0.25 A through it at 3 V. Find its resistance.', '$R=3/0.25=12\\,\\Omega$.']],
+      simulation: 'circuit',
+    },
+    {
+      id: 'series-parallel', title: 'Series and parallel connections',
+      summary: 'Series components share one path. Parallel branches join the same two points and offer separate paths.',
+      concepts: ['In series, current is the same everywhere and the voltage drops across the components add to the supply voltage.',
+        'In parallel, branches share the same voltage, and branch currents add up to the total current entering the junction.',
+        'Adding a resistor in series increases the total resistance. Adding a conducting branch in parallel decreases total resistance.'],
+      formulas: ['R_{\\mathrm{series}}=R_1+R_2', '\\frac1{R_{\\mathrm{parallel}}}=\\frac1{R_1}+\\frac1{R_2}'],
+      mistakes: ['Voltage is shared across series resistors according to their resistance. It divides equally only across equal resistances.'],
+      example: 'Place 4 Ω and 12 Ω resistors in parallel across 6 V. The branches carry 1.5 A and 0.5 A, so total current is 2 A and equivalent resistance is 3 Ω.',
+      practice: [['A 2 Ω resistor and a 4 Ω resistor are in series across 12 V. What is the current?', '$12/(2+4)=2\\,\\mathrm A$.'], ['One branch in a parallel circuit opens. What happens to the other branches with an ideal battery?', 'They still have complete paths and the same voltage, so their currents stay the same. Total current decreases.']],
+    },
+  ] },
+  { id: 'electrical-energy', title: 'Electrical power and energy', topics: [
+    {
+      id: 'electric-power', title: 'Power, energy use and efficiency',
+      summary: 'Electrical power is the rate at which a component transfers electrical energy. An electricity bill measures energy over time, often in kilowatt-hours.',
+      concepts: ['One watt is one joule per second. For a DC component, multiply its voltage by the current through it to find power.',
+        'For an ideal resistor, substituting Ohm’s law gives equivalent power formulas. At fixed voltage a larger resistance reduces power; at fixed current it increases power.',
+        'A fuse or circuit breaker interrupts excessive current. Electrical energy can be transferred as useful light or motion and as unwanted heating.'],
+      formulas: ['P=VI', 'P=I^2R=V^2/R\\quad\\text{(resistor)}', 'E=Pt', '1\\,\\mathrm{kWh}=3.6\\times10^6\\,\\mathrm{J}'],
+      mistakes: ['kW measures power, and kWh measures energy. Multiply kilowatts by hours for kWh, or watts by seconds for joules.'],
+      example: 'A 1.2 kW heater runs for 30 min. It uses $1.2\\times0.5=0.60\\,\\mathrm{kWh}$, or 2.16 MJ.',
+      practice: [['A 12 V device draws 0.75 A. Find power.', '$P=12\\times0.75=9\\,\\mathrm W$.'], ['A 60 W lamp runs for 5 h. How much energy does it use?', '$0.060\\times5=0.30\\,\\mathrm{kWh}$, or 1.08 MJ.']],
+    },
+  ] },
+  { id: 'magnetism', title: 'Magnetism and electromagnetism', topics: [
+    {
+      id: 'magnetic-fields', title: 'Magnets, poles and fields',
+      summary: 'A magnet has north and south poles. Like poles repel and unlike poles attract. A magnetic field describes the region where a magnet or moving charge can experience a magnetic force.',
+      concepts: ['A compass aligns with the local field. Outside a bar magnet, field arrows point from north to south. The field lines form continuous loops.',
+        'Closer field lines in a diagram represent a stronger field. Iron filings show the pattern, while a compass shows direction.',
+        'Iron, nickel and cobalt can be strongly magnetic. A magnet can attract unmagnetized iron by temporarily aligning magnetic regions in it.'],
+      mistakes: ['Many metals, including aluminium and copper, are not strongly attracted to an ordinary magnet. Cutting a bar magnet gives smaller magnets, each with two poles.'],
+      example: 'A north pole approaches a steel paper clip. The nearer end of the clip becomes a south pole by induction and is attracted strongly enough to lift the clip.',
+      practice: [['Which way do field arrows run outside a bar magnet?', 'From the north pole toward the south pole.'], ['How could you map a field on paper?', 'Move a plotting compass to different marked positions and draw its north-pointing direction at each position.']],
+    },
+    {
+      id: 'electromagnetism', title: 'Electromagnets, motors and induction',
+      summary: 'Electric current produces a magnetic field. A changing magnetic flux through a loop induces voltage, which can drive current when the loop is closed.',
+      concepts: ['Coiling a wire concentrates its magnetic field. More current, more turns per unit length, or a suitable iron core can strengthen an electromagnet.',
+        'Curl the fingers of your right hand in the direction of conventional current around a coil. Your thumb points toward the coil’s north end.',
+        'A motor uses forces on current-carrying conductors in a magnetic field to turn a coil. A generator uses movement in a magnetic field to induce voltage.',
+        'Moving a magnet faster through a coil usually increases induced voltage. Reversing the motion reverses the polarity under the same conditions.'],
+      mistakes: ['A stationary magnet beside a stationary coil produces no steady induced voltage unless the magnetic field through the coil changes.'],
+      example: 'Push a bar magnet into a coil connected to a sensitive meter, then pull it out. The meter deflects in opposite directions because the magnetic flux changes in opposite ways.',
+      practice: [['How can you reverse the poles of an electromagnet?', 'Reverse the direction of the current through the coil.'], ['A coil’s induced voltage is too small for the meter to show clearly. How could you increase it?', 'Move the magnet faster, use a stronger magnet, or use more turns around the same area.']],
+    },
+  ] },
+]
