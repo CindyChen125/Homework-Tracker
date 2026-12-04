@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { canEdit, isAdmin, store, type Account, type Item, type Material, type Timetable } from './lib/store'
 import { DEFAULT_TIMETABLE, type SlotChange } from './lib/schedule'
 import { addDays, todayISO } from './lib/dates'
@@ -22,9 +22,11 @@ import { createAuthSession } from './lib/auth-session'
 import { canAccessRoute } from './lib/access'
 import { visibleHomework } from './lib/class-choices'
 
+const StudyHub = lazy(() => import('./pages/StudyHub'))
+
 // Hash routing: works on any static host and inside WeChat's browser.
-type Route = 'today' | 'schedule' | 'materials' | 'post' | 'people' | 'school-calendar' | 'news' | 'feedback' | 'settings'
-const ROUTES: Route[] = ['today', 'schedule', 'materials', 'post', 'people', 'school-calendar', 'news', 'feedback', 'settings']
+type Route = 'today' | 'schedule' | 'materials' | 'study-hub' | 'post' | 'people' | 'school-calendar' | 'news' | 'feedback' | 'settings'
+const ROUTES: Route[] = ['today', 'schedule', 'materials', 'study-hub', 'post', 'people', 'school-calendar', 'news', 'feedback', 'settings']
 const readRoute = (): Route => {
   const r = location.hash.replace(/^#\/?/, '').split('?')[0] as Route
   return ROUTES.includes(r) ? r : 'today'
@@ -58,6 +60,7 @@ const NAV: { route: Route; href: string; label: string; icon: IconName; editorOn
   { route: 'schedule', href: '#/schedule', label: 'Classes', icon: 'grid' },
   { route: 'school-calendar', href: '#/school-calendar', label: 'School', icon: 'calendar' },
   { route: 'materials', href: '#/materials', label: 'Files', icon: 'folder' },
+  { route: 'study-hub', href: '#/study-hub', label: 'Study Hub', icon: 'book' },
   { route: 'news', href: '#/news', label: 'News', icon: 'chat' },
   { route: 'feedback', href: '#/feedback', label: 'Feedback', icon: 'feedback' },
   { route: 'settings', href: '#/settings', label: 'Settings', icon: 'settings' },
@@ -69,6 +72,7 @@ const TITLES: Record<Route, string> = {
   today: 'Classboard',
   schedule: 'Classes · Classboard',
   materials: 'Files · Classboard',
+  'study-hub': 'Study Hub · Classboard',
   post: 'Add homework · Classboard',
   people: 'People · Classboard',
   'school-calendar': 'School Calendar · Classboard',
@@ -78,7 +82,10 @@ const TITLES: Record<Route, string> = {
 }
 
 export default function App() {
-  const session = useMemo(() => createAuthSession(store, () => { location.hash = '#/' }), [])
+  const session = useMemo(() => createAuthSession(store, () => {
+    // Shared Study Hub links return to their lesson once sign-in completes.
+    if (readRoute() !== 'study-hub') location.hash = '#/'
+  }), [])
   const auth = useSyncExternalStore(session.subscribe, session.getSnapshot)
   useEffect(() => session.start(), [session])
   useEffect(() => {
@@ -229,6 +236,9 @@ function Classroom({ user, signOut, refreshUser }: { user: Account; signOut: () 
         {route === 'today' && <Today data={data} />}
         {route === 'schedule' && <Schedule data={data} />}
         {route === 'materials' && <Materials data={data} />}
+        {route === 'study-hub' && <Suspense fallback={<p className="muted" role="status">Loading Study Hub…</p>}>
+          <StudyHub key={JSON.stringify([user.id, user.role, user.ec_class, user.ee_class, user.math_class])} user={user} />
+        </Suspense>}
         {route === 'post' && <Post data={data} />}
         {route === 'people' && <People data={data} />}
         {route === 'school-calendar' && <SchoolCalendar data={data} />}
