@@ -3,9 +3,12 @@ import type { AppData } from '../App'
 import Icon from '../components/Icon'
 import MonthGrid, { Legend } from '../components/MonthGrid'
 import ClassNews from '../components/ClassNews'
+import WeeklyNotice from '../components/WeeklyNotice'
 import { ItemCard, MessageCard, SectionHeading, TopBar } from '../components/ui'
 import { addDays, fmtDue, fmtEyebrow, fmtHead, fmtTag, nextSchoolDay, parseISO, relative, todayISO } from '../lib/dates'
 import { buildMessage, buildWeekMessage, deadlinesAfter, groupBySubject, homeworkForDay, onCalendar, REMINDER_DAYS, upcomingFrom } from '../lib/homework'
+import { store } from '../lib/store'
+import { canManageNews } from '../lib/news'
 import { holidayOn, makeupOn } from '../lib/holidays'
 import { changeLines, daySlots } from '../lib/schedule'
 
@@ -107,6 +110,9 @@ export default function Today({ data }: { data: AppData }) {
           )}
         </div>
       </header>
+
+      {data.user && store.weeklyNotice &&
+        <WeeklyNotice notices={store.weeklyNotice} manager={canManageNews(data.user)} />}
 
       <div className="today-grid">
         <div className="col">
