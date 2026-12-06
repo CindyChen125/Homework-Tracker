@@ -52,11 +52,13 @@ function PeopleManager({ data }: { data: AppData }) {
     }
   }
 
-  const changeNewsPermission = async (person: Account, allowed: boolean) => {
+  const changePermission = async (person: Account, permission: 'news_manager' | 'weekly_notice_editor', allowed: boolean) => {
+    if (busy !== null || person.role === 'admin') return
     setBusy(person.id); setErr(null); setNotice(null)
     try {
-      await store.setNewsManager(person.id, allowed)
-      setPeople(list => list.map(p => p.id === person.id ? { ...p, news_manager: allowed } : p))
+      if (permission === 'news_manager') await store.setNewsManager(person.id, allowed)
+      else await store.setWeeklyNoticeEditor(person.id, allowed)
+      setPeople(list => list.map(p => p.id === person.id ? { ...p, [permission]: allowed } : p))
     } catch (e) { setErr((e as Error).message) }
     finally { setBusy(null) }
   }
@@ -135,9 +137,15 @@ function PeopleManager({ data }: { data: AppData }) {
               <label className="news-check person-news-permission">
                 <input type="checkbox" checked={p.role === 'admin' || p.news_manager === true}
                   disabled={busy !== null || p.role === 'admin' || data.newsStatus !== 'ready'}
-                  onChange={e => changeNewsPermission(p, e.target.checked)} />
-                <span>News manager<span className="small muted">{p.role === 'admin' ? 'Included for admins' : 'Class News and private birthday settings only; does not grant homework editing'}</span></span>
+                  onChange={e => changePermission(p, 'news_manager', e.target.checked)} />
+                <span>News manager<span className="small muted">{p.role === 'admin' ? 'Included for admins' : 'Class News, birthday settings and Weekly Notice'}</span></span>
               </label>
+              {p.weekly_notice_editor !== undefined && <label className="news-check person-news-permission">
+                <input type="checkbox" checked={p.role === 'admin' || p.weekly_notice_editor}
+                  disabled={busy !== null || p.role === 'admin'}
+                  onChange={e => changePermission(p, 'weekly_notice_editor', e.target.checked)} />
+                <span>Weekly Notice editor<span className="small muted">{p.role === 'admin' ? 'Included for admins' : 'Write and edit weekly notices'}</span></span>
+              </label>}
               <button
                 className="btn danger person-delete"
                 disabled={busy !== null || p.id === data.user?.id || (p.role === 'admin' && adminCount <= 1)}
