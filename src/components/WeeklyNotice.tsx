@@ -7,7 +7,7 @@ const NoticeMarkdown = lazy(() => import('./NoticeMarkdown'))
 type Draft = Omit<Notice, 'week_number'> & { week_number: string }
 const emptyDraft: Draft = { week_number: '', starts_on: '', ends_on: '', body: '' }
 
-export default function WeeklyNotice({ notices, manager }: { notices: WeeklyNoticeStore; manager: boolean }) {
+export default function WeeklyNotice({ notices, canEdit, canRemove }: { notices: WeeklyNoticeStore; canEdit: boolean; canRemove: boolean }) {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [opened, setOpened] = useState(false)
   const [draft, setDraft] = useState<Draft>(emptyDraft)
@@ -81,7 +81,7 @@ export default function WeeklyNotice({ notices, manager }: { notices: WeeklyNoti
     }
   }
 
-  if (!notice && !manager) return null
+  if (!notice && !canEdit) return null
 
   return (
     <details className="weekly-notice" onToggle={event => {
@@ -110,16 +110,16 @@ export default function WeeklyNotice({ notices, manager }: { notices: WeeklyNoti
           {notice ? <Suspense fallback={<p className="muted" role="status">Loading text…</p>}>
             <NoticeMarkdown>{notice.body}</NoticeMarkdown>
           </Suspense> : <p className="muted">No notice has been published.</p>}
-          {manager && <div className="weekly-notice-actions">
+          {canEdit && <div className="weekly-notice-actions">
             <button className="btn-secondary" onClick={beginEdit} disabled={busy}>
               {notice ? 'Edit notice' : 'Write notice'}
             </button>
-            {notice && <button className="link-btn danger" onClick={() => void remove()} disabled={busy}>
+            {notice && canRemove && <button className="link-btn danger" onClick={() => void remove()} disabled={busy}>
               {busy ? 'Removing…' : 'Remove notice'}
             </button>}
           </div>}
         </>}
-        {manager && mode === 'edit' && <form className="weekly-notice-form" onSubmit={preview}>
+        {canEdit && mode === 'edit' && <form className="weekly-notice-form" onSubmit={preview}>
           <div className="weekly-notice-fields">
             <label className="field"><span className="field-label">Week number</span>
               <input type="number" min={1} max={53} step={1} required value={draft.week_number}
@@ -145,7 +145,7 @@ export default function WeeklyNotice({ notices, manager }: { notices: WeeklyNoti
             <button type="button" className="btn-secondary" onClick={() => { setMode('read'); setActionError('') }}>Cancel</button>
           </div>
         </form>}
-        {manager && mode === 'preview' && <section aria-label="Notice preview">
+        {canEdit && mode === 'preview' && <section aria-label="Notice preview">
           <h2>Preview</h2>
           <p className="weekly-notice-preview-meta">Week {candidate.week_number} · {noticeDateRange(candidate.starts_on, candidate.ends_on)}</p>
           <Suspense fallback={<p className="muted" role="status">Loading preview…</p>}>

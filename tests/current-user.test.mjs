@@ -115,6 +115,15 @@ test('successful profiles preserve all existing roles and separate news permissi
   }
 })
 
+test('weekly notice delegation does not elevate the account role or news permission', async () => {
+  reset({ data: { ...user, role: 'reader', weekly_notice_editor: true }, error: null })
+  const account = await store.currentUser()
+  assert.equal(account.weekly_notice_editor, true)
+  assert.equal(account.news_manager, false)
+  assert.equal(canEdit(account), false)
+  assert.equal(isAdmin(account), false)
+})
+
 test('missing or unrecognized profile roles never grant editing', async () => {
   for (const role of [undefined, null, 'owner', 'ADMIN', '', true]) {
     reset({ data: { ...user, role }, error: null })

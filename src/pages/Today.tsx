@@ -27,6 +27,7 @@ export default function Today({ data }: { data: AppData }) {
     return new Date(d.getFullYear(), d.getMonth(), 1)
   })
   const isToday = day === today
+  const noticeManager = canManageNews(data.user)
 
   // Following a #/?d=… link while the page is already open should still move the day.
   useEffect(() => {
@@ -112,7 +113,7 @@ export default function Today({ data }: { data: AppData }) {
       </header>
 
       {data.user && store.weeklyNotice &&
-        <WeeklyNotice notices={store.weeklyNotice} manager={canManageNews(data.user)} />}
+        <WeeklyNotice notices={store.weeklyNotice} canEdit={noticeManager || data.user.weekly_notice_editor === true} canRemove={noticeManager} />}
 
       <div className="today-grid">
         <div className="col">
