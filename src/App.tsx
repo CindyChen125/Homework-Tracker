@@ -5,6 +5,7 @@ import { addDays, todayISO } from './lib/dates'
 import type { IconName } from './components/Icon'
 import Sidebar from './components/Sidebar'
 import Today from './pages/Today'
+import Home from './pages/Home'
 import Schedule from './pages/Schedule'
 import Materials from './pages/Materials'
 import Post from './pages/Post'
@@ -25,11 +26,12 @@ import { visibleHomework } from './lib/class-choices'
 const StudyHub = lazy(() => import('./pages/StudyHub'))
 
 // Hash routing: works on any static host and inside WeChat's browser.
-type Route = 'today' | 'schedule' | 'materials' | 'study-hub' | 'post' | 'people' | 'school-calendar' | 'news' | 'feedback' | 'settings'
-const ROUTES: Route[] = ['today', 'schedule', 'materials', 'study-hub', 'post', 'people', 'school-calendar', 'news', 'feedback', 'settings']
+type Route = 'home' | 'today' | 'schedule' | 'materials' | 'study-hub' | 'post' | 'people' | 'school-calendar' | 'news' | 'feedback' | 'settings'
+const ROUTES: Route[] = ['home', 'today', 'schedule', 'materials', 'study-hub', 'post', 'people', 'school-calendar', 'news', 'feedback', 'settings']
 const readRoute = (): Route => {
   const r = location.hash.replace(/^#\/?/, '').split('?')[0] as Route
-  return ROUTES.includes(r) ? r : 'today'
+  if (!r && new URLSearchParams(location.hash.split('?')[1]).has('d')) return 'today'
+  return ROUTES.includes(r) ? r : 'home'
 }
 
 export interface AppData {
@@ -56,7 +58,7 @@ export interface AppData {
 }
 
 const NAV: { route: Route; href: string; label: string; icon: IconName; editorOnly?: boolean; adminOnly?: boolean }[] = [
-  { route: 'today', href: '#/', label: 'Today', icon: 'today' },
+  { route: 'today', href: '#/today', label: 'Today', icon: 'today' },
   { route: 'schedule', href: '#/schedule', label: 'Classes', icon: 'grid' },
   { route: 'school-calendar', href: '#/school-calendar', label: 'School', icon: 'calendar' },
   { route: 'materials', href: '#/materials', label: 'Files', icon: 'folder' },
@@ -69,6 +71,7 @@ const NAV: { route: Route; href: string; label: string; icon: IconName; editorOn
 ]
 
 const TITLES: Record<Route, string> = {
+  home: 'Home · Classboard',
   today: 'Classboard',
   schedule: 'Classes · Classboard',
   materials: 'Files · Classboard',
@@ -84,7 +87,7 @@ const TITLES: Record<Route, string> = {
 export default function App() {
   const session = useMemo(() => createAuthSession(store, () => {
     // Shared Study Hub links return to their lesson once sign-in completes.
-    if (readRoute() !== 'study-hub') location.hash = '#/'
+    if (readRoute() !== 'study-hub' && readRoute() !== 'today') location.hash = '#/'
   }), [])
   const auth = useSyncExternalStore(session.subscribe, session.getSnapshot)
   useEffect(() => session.start(), [session])
@@ -101,7 +104,7 @@ export default function App() {
 /** Mounted only after authentication; unmounting clears all fetched class data. */
 function Classroom({ user, signOut, refreshUser }: { user: Account; signOut: () => Promise<void>; refreshUser: () => Promise<void> }) {
   const [requestedRoute, setRoute] = useState<Route>(readRoute)
-  const route = canAccessRoute(user, requestedRoute) ? requestedRoute : 'today'
+  const route = canAccessRoute(user, requestedRoute) ? requestedRoute : 'home'
   const [items, setItems] = useState<Item[]>([])
   const [materials, setMaterials] = useState<Material[]>([])
   const [timetable, setTimetable] = useState<Timetable>(DEFAULT_TIMETABLE)
@@ -116,7 +119,10 @@ function Classroom({ user, signOut, refreshUser }: { user: Account; signOut: () 
   const newsRequest = useRef(0)
   // The guide opens itself the first time someone lands here, and lives behind
   // the Guide button after that.
-  const [tour, setTour] = useState(() => !tourSeen(user.id))
+  const [tour, setTour] = useState(false)
+  useEffect(() => {
+    if (route === 'today' && !tourSeen(user.id)) setTour(true)
+  }, [route, user.id])
 
   const fail = (e: unknown) => setError((e as Error).message)
 
@@ -195,7 +201,7 @@ function Classroom({ user, signOut, refreshUser }: { user: Account; signOut: () 
     // The calendar used to be its own page; old links keep working.
     const legacy = () => {
       const m = location.hash.match(/^#\/calendar(\?.*)?$/)
-      if (m) location.replace(`#/${m[1] ?? ''}`)
+      if (m) location.replace(`#/today${m[1] ?? ''}`)
     }
     legacy()
     const onHash = () => {
@@ -228,6 +234,8 @@ function Classroom({ user, signOut, refreshUser }: { user: Account; signOut: () 
   }
   const editor = canEdit(user)
   const nav = NAV.filter((n) => (!n.editorOnly || editor) && (!n.adminOnly || isAdmin(user)))
+
+  if (route === 'home') return <Home user={user} />
 
   return (
     <Sidebar user={user} items={nav} route={route} onGuide={() => setTour(true)} guideOpen={tour} signOut={signOut}>

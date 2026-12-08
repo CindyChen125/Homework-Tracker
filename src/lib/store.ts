@@ -1,3 +1,4 @@
+import { christmasStore, type ChristmasStore } from '../christmas/api'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { addDays, nextSchoolDay, todayISO } from './dates'
 import { DEFAULT_TIMETABLE, type SlotChange } from './schedule'
@@ -68,6 +69,7 @@ export interface Store {
   mode: 'supabase' | 'demo'
   study: StudyStore | null
   weeklyNotice: WeeklyNoticeStore | null
+  christmas: ChristmasStore | null
   news: import('./news-store').NewsStore
   studentNotes: import('./student-notes-store').StudentNotesStore
   feedback: import('./feedback-store').FeedbackStore
@@ -121,6 +123,7 @@ function supabaseStore(sb: SupabaseClient): Store {
     mode: 'supabase',
     study: supabaseStudyStore(sb),
     weeklyNotice: supabaseWeeklyNoticeStore(sb),
+    christmas: christmasStore(sb),
     news: supabaseNewsStore(sb),
     studentNotes: supabaseStudentNotesStore(sb),
     feedback: supabaseFeedbackStore(sb),
@@ -337,6 +340,7 @@ function demoStore(): Store {
     mode: 'demo',
     study: null,
     weeklyNotice: null,
+    christmas: null,
     news: demoNewsStore(async () => ({ role: 'admin' })),
     studentNotes: demoStudentNotesStore(async () => ({ id: 'demo', name: 'Demo', role: 'admin' })),
     feedback: demoFeedbackStore(async () => ({ id: 'demo', name: 'Demo', email: 'demo@classboard', role: 'admin' })),

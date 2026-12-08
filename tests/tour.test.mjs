@@ -56,12 +56,12 @@ test('Back to a Today step really returns to Today, and opening from another pag
   assert.equal(q('.tour-card h3').textContent, 'The timetable')
   assert.equal(location.hash, '#/schedule')
   await back()
-  assert.equal(location.hash, '#/')
+  assert.equal(location.hash, '#/today')
   await shut()
 
   await open({ hash: '#/materials' })
   await next()
-  assert.equal(location.hash, '#/')
+  assert.equal(location.hash, '#/today')
   await shut()
 })
 
@@ -72,7 +72,7 @@ test('clicking the dimmed area does not end the guide; Skip does, and is remembe
   assert.equal(tourSeen('one'), false)
   await click([...document.querySelectorAll('.tour-card button')].find((b) => b.textContent === 'Skip'))
   assert.equal(closed, 1)
-  assert.equal(location.hash, '#/')
+  assert.equal(location.hash, '#/today')
   assert.equal(tourSeen('one'), true)
   assert.equal(tourSeen('two'), false)
   await shut()
@@ -85,7 +85,7 @@ test('finishing the guide returns to Today from its final page', async () => {
   assert.equal(location.hash, '#/feedback')
   await next()
   assert.equal(closed, 1)
-  assert.equal(location.hash, '#/')
+  assert.equal(location.hash, '#/today')
   await shut()
 })
 

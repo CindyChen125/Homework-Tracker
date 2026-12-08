@@ -1168,3 +1168,9 @@ button.week-cell:hover { background: var(--surface-2); }
   .weekly-notice-fields { grid-template-columns: minmax(0, 1fr); }
   .weekly-notice-dates { flex-basis: calc(100% - 36px); order: 1; }
 }
+
+/* The compact wordmark stays in the header, outside the dashboard navigation. */
+.sidebar[data-expanded='false'] .sidebar-header { height: 88px; flex-basis: 88px; }
+.sidebar-home-mark .wordmark { gap: 0; }
+.sidebar-home-mark .wordmark-text { display: none; }
+.sidebar-home-mark .mark { width: 24px; height: 24px; border-radius: 7px; }

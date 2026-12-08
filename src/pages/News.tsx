@@ -27,7 +27,7 @@ export default function News({ data }: { data: AppData }) {
       <header className="page-head" data-tour="news"><div className="page-head-text"><h1>Class News</h1></div></header>
       <p className="lead">Announcements, achievements and updates from the class.</p>
       <div className="news-toolbar">
-        <a className="link-btn" href="#/">Back to homework</a>
+        <a className="link-btn" href="#/today">Back to homework</a>
         {manager && <nav className="news-views" aria-label="Class News views">
           <a href="#/news" aria-current={view === 'archive' ? 'page' : undefined}>Archive</a>
           <a href="#/news?view=manage" aria-current={view === 'manage' ? 'page' : undefined}>Manage news</a>

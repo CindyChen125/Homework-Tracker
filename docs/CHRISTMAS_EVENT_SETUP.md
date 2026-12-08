@@ -1,0 +1,11 @@
+# Classboard Christmas event setup
+
+1. Review and apply the Christmas migrations in timestamp order through `supabase/migrations/20261208130000_christmas_manage_sent_gifts.sql` after the account and profile class selection migrations. For an existing installation, apply the pending migrations in order.
+2. For a fresh database, load the display names into Supabase from the ignored local file `supabase/private/christmas_roster.sql` after applying the migrations. The file fills the 29 numbered slots without replacing existing account links. An existing Supabase database with the names already loaded needs no roster update.
+3. Sign in to Classboard as an admin. On Home, open **Gift Exchange**, then **Manage ornament accounts**. Choose an ornament, verify the classmate’s identity, and copy their account UUID from **Authentication → Users** in Supabase into **Verified account ID**. Save the link when the classmate has registered.
+4. Linking an ornament automatically includes the account in the exchange. Classmates can send and receive gifts once their Classboard streams are selected. Approved accounts can see the 29 ornament names. A linked account can occupy only one ornament. Changing a link does not transfer gift history between accounts.
+5. Keep the `christmas_2026` schema out of the project’s exposed API schemas. GitHub Pages reads the names from Supabase through authenticated RPCs.
+
+Gifts unlock at **00:00 on 25 December 2026 Beijing time**, equal to **16:00 UTC on 24 December**. Until then, senders can edit a gift's design or wish, or remove it from both inboxes. Students can send multiple gifts to the same classmate. The shared message inside the star is released at the same time as the presents. Removing a user from the admin roster also revokes access to the event.
+
+The wrapped inbox response includes the gift design, an opaque ID, and status flags. Opening uses database time and verifies gift ownership. The sender can see their own sent wishes. Admins can read only reported wishes in **Review reported wishes**. An account removal clears its sender account reference from previously sent gifts but preserves the chosen sender display name so delivered wishes remain attributed.
