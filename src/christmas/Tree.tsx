@@ -14,11 +14,11 @@ const ornamentPositions = [
   { slot: 4, x: 208, y: 282 },
   { slot: 12, x: 322, y: 293 },
   { slot: 20, x: 128, y: 308 },
-  { slot: 1, x: 247, y: 318 },
+  { slot: 26, x: 247, y: 318 },
   { slot: 24, x: 184, y: 324 },
   { slot: 8, x: 303, y: 335 },
   { slot: 19, x: 363, y: 343 },
-  { slot: 26, x: 104, y: 354 },
+  { slot: 1, x: 104, y: 354 },
   { slot: 10, x: 221, y: 360 },
   { slot: 16, x: 158, y: 369 },
   { slot: 3, x: 278, y: 374 },
@@ -33,6 +33,14 @@ const ornamentPositions = [
   { slot: 21, x: 370, y: 446 },
   { slot: 13, x: 103, y: 453 },
 ]
+
+const ornamentFinishes = [
+  'gold', 'plum', 'pearl', 'spruce', 'cranberry', 'ice', 'gold', 'cranberry',
+  'plum', 'pearl', 'ice', 'spruce', 'gold', 'plum', 'cranberry', 'pearl',
+  'ice', 'spruce', 'cranberry', 'gold', 'plum', 'ice', 'cranberry', 'pearl',
+  'spruce', 'gold', 'plum', 'cranberry', 'ice',
+]
+const ornamentShapes = ['round', 'round', 'drop', 'round', 'facet', 'round', 'drop']
 
 const tones = ['#214a34', '#315c40', '#3d6547', '#4a7652', '#557a52', '#2c523b']
 const grain = (n: number) => {
@@ -204,7 +212,8 @@ export default function Tree({ ornaments, gifts, available, selected, select, st
         aria-haspopup="dialog" aria-expanded={starOpen} onClick={openStar} />
       {ornamentPositions.map(({ slot, x, y }, index) => {
         const person = ornaments.find(item => item.slot === slot)
-        const className = `christmas-ornament tone-${index % 3}`
+        const shape = ornamentShapes[index % ornamentShapes.length]
+        const className = `christmas-ornament ornament-${ornamentFinishes[index]} ornament-${shape}`
         const style = { left: x / 4.8 + '%', top: y / 5.4 + '%' }
         if (!person) return <span key={slot} className={className} style={style} aria-hidden="true" />
         const label = person.is_self ? person.display_name + ' (Yours)' : person.display_name

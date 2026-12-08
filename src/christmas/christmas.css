@@ -103,12 +103,34 @@
   border-radius: 50%;
   background: transparent;
 }
-.christmas-ornament::before { content: ''; position: absolute; inset: 23%; border-radius: 50%; background: radial-gradient(circle at 31% 28%, #fff3c9, #d39544 49%, #784021 100%); border: 1px solid #ecd599; box-shadow: 0 1px 5px #061e12; }
+.christmas-ornament::before {
+  content: '';
+  position: absolute;
+  inset: 23%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 31% 28%, var(--bauble-light, #fff3c9), var(--bauble-color, #d39544) 49%, var(--bauble-shadow, #784021));
+  border: 1px solid var(--bauble-rim, #ecd599);
+  box-shadow: 0 1px 5px #061e12;
+  transform: rotate(var(--bauble-rotation, 0deg)) scale(var(--bauble-scale, 1));
+}
 .christmas-ornament::after { content: ''; position: absolute; left: 43%; right: 43%; height: 11%; top: 14%; border-radius: 2px; background: #efce80; }
-.christmas-ornament.tone-1::before { background: radial-gradient(circle at 31% 28%, #ffdbbd, #ad4939 46%, #5a2526 100%); }
-.christmas-ornament.tone-2::before { background: radial-gradient(circle at 31% 28%, #fff9df, #d5cbbb 50%, #847c6f 100%); }
+.ornament-cranberry { --bauble-light: #ffbbab; --bauble-color: #ba4d4d; --bauble-shadow: #631f31; --bauble-rim: #efa797; }
+.ornament-pearl { --bauble-light: #fffdf0; --bauble-color: #ded4bf; --bauble-shadow: #877d6d; --bauble-rim: #f6e8cf; }
+.ornament-spruce { --bauble-light: #b4e2bd; --bauble-color: #579771; --bauble-shadow: #204a3a; --bauble-rim: #a2c8a6; }
+.ornament-plum { --bauble-light: #f0c5e2; --bauble-color: #a76693; --bauble-shadow: #542c59; --bauble-rim: #d6a2c7; }
+.ornament-ice { --bauble-light: #dcf9ff; --bauble-color: #7daecb; --bauble-shadow: #365374; --bauble-rim: #b7dbe7; }
+.christmas-ornament.ornament-drop::before {
+  inset: 20% 28% 23%;
+  border-radius: 55% 55% 50% 50% / 69% 69% 44% 44%;
+}
+.christmas-ornament.ornament-facet::before {
+  --bauble-rotation: 45deg;
+  inset: 28%;
+  border-radius: 24%;
+  background: linear-gradient(115deg, var(--bauble-light, #fff3c9), var(--bauble-color, #d39544) 47%, var(--bauble-shadow, #784021));
+}
 .christmas-ornament[aria-pressed=true]::before { outline: 2px solid white; outline-offset: 2px; }
-.christmas-ornament:not(:disabled):hover::before { inset: 20%; }
+.christmas-ornament:not(:disabled):hover::before { --bauble-scale: 1.12; }
 .christmas-ornament:disabled { cursor: default; }
 .christmas-ornament span {
   position: absolute; top: calc(50% + 8px); left: 50%;
