@@ -98,6 +98,7 @@ export default function Sidebar({ user, items, route, onGuide, guideOpen, signOu
           <button ref={toggleRef} className="sidebar-toggle sidebar-row" onClick={toggle} aria-label={toggleLabel} aria-expanded={layout.visible && layout.expanded} aria-controls="classboard-navigation" {...hint(toggleLabel)}>
             <Icon name={state.mode === 'phone' ? 'close' : layout.expanded ? 'left' : 'right'} size={20} />
           </button>
+          {!layout.expanded && state.mode !== 'phone' && <a className="sidebar-row sidebar-home-mark" href="#/" aria-label="Classboard home" {...hint('Classboard home')}><Wordmark subtitle="" /></a>}
           <a href="#/" className="sidebar-brand sidebar-label" tabIndex={layout.expanded ? undefined : -1} aria-hidden={!layout.expanded || undefined} onClick={close}><Wordmark /></a>
         </div>
         <nav className="sidebar-nav" aria-label="Main navigation">

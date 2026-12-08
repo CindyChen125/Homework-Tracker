@@ -12,7 +12,7 @@ import { canManageNews } from '../lib/news'
 import { holidayOn, makeupOn } from '../lib/holidays'
 import { changeLines, daySlots } from '../lib/schedule'
 
-/** A link can open a particular date: #/?d=2026-10-08 */
+/** A link can open a particular date: #/today?d=2026-10-08 */
 function dayFromHash() {
   const q = location.hash.split('?')[1] ?? ''
   const d = new URLSearchParams(q).get('d')
@@ -29,7 +29,7 @@ export default function Today({ data }: { data: AppData }) {
   const isToday = day === today
   const noticeManager = canManageNews(data.user)
 
-  // Following a #/?d=… link while the page is already open should still move the day.
+  // Following a #/today?d=… link while the page is already open should still move the day.
   useEffect(() => {
     const onHash = () => {
       const asked = dayFromHash() ?? today
@@ -49,7 +49,7 @@ export default function Today({ data }: { data: AppData }) {
       setMonth(new Date(d.getFullYear(), d.getMonth(), 1))
     }
     // Keep the address shareable without filling up the back button.
-    location.replace(iso === today ? '#/' : `#/?d=${iso}`)
+    location.replace(iso === today ? '#/today' : `#/today?d=${iso}`)
   }
 
   const upcoming = upcomingFrom(data.items, today)

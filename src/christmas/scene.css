@@ -1,0 +1,154 @@
+.christmas-home {
+  --festive-gold: #f6d68c;
+  color: #fff5dc;
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto minmax(min-content, 1fr) auto;
+  overflow: hidden;
+  background: linear-gradient(158deg, #153a2d, #0c261d 58%, #071b15);
+}
+.christmas-home::before {
+  content: '';
+  position: absolute;
+  inset: -32px;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(ellipse min(480px, 75%) 54% at 50% 46%, #c4a45d35, #71824c24 53%, transparent 100%);
+}
+@media (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .christmas-home::before {
+    transform: translate(var(--christmas-glow-x, 0px), var(--christmas-glow-y, 0px));
+    transition: transform .75s cubic-bezier(.2, .65, .25, 1);
+  }
+}
+.christmas-menu, .christmas-menu-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: max(14px, env(safe-area-inset-top)) max(clamp(14px, 3vw, 44px), env(safe-area-inset-right)) 0 max(clamp(14px, 3vw, 44px), env(safe-area-inset-left));
+  z-index: 1;
+}
+.christmas-menu .wordmark-name { color: #fff5dc; }
+.christmas-menu .mark { width: 29px; height: 29px; background: #f6d68c; color: #163c2c; }
+.christmas-menu-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  padding-top: 0;
+  padding-bottom: max(23px, env(safe-area-inset-bottom));
+}
+.christmas-menu-button, .christmas-today {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  border: 1px solid #c9b57d8c;
+  border-radius: 9px;
+  padding: 8px 12px;
+  background: #122e23;
+  color: #fff4d7;
+  font-weight: 650;
+  line-height: 1.2;
+  transition: background .16s ease, color .16s ease;
+}
+.christmas-menu-button:hover { background: #254d37; }
+.christmas-today { min-height: 50px; padding-inline: 25px; background: #f6d68c; border-color: #f6d68c; color: #193628; }
+.christmas-today:hover { background: #ffe5a9; }
+.christmas-stage { align-self: center; display: grid; justify-items: center; gap: 10px; }
+.christmas-home .christmas-tree {
+  width: min(100%, 720px, calc((100vh - 218px) * .889));
+  width: min(100%, 720px, calc((100svh - 218px) * .889));
+  max-width: 525px;
+  margin-top: 0;
+  padding-bottom: 0;
+}
+.christmas-timer p { margin: 0; font-size: 12px; }
+.christmas-home .christmas-countdown { margin: 5px 0 0; gap: 5px 11px; }
+.christmas-home .christmas-countdown dd { font-size: clamp(20px, 2.8vw, 31px); }
+.christmas-secondary { display: flex; justify-content: end; gap: 7px; flex-wrap: wrap; }
+.christmas-loading { display: grid; justify-items: center; align-content: center; min-height: inherit; }
+.christmas-home :focus-visible { outline: 2px solid var(--festive-gold); outline-offset: 3px; }
+.christmas-star-trigger {
+  position: absolute;
+  left: 50%; top: 12.2%;
+  width: 16%; aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  transition: box-shadow .2s ease;
+}
+.christmas-star-trigger:hover { box-shadow: 0 0 32px #ffd77770; }
+@media (prefers-reduced-motion: no-preference) {
+  .christmas-star-trigger[aria-expanded=true],
+  .christmas-ornament[aria-pressed=true] {
+    animation: christmas-glint .55s ease-out;
+  }
+}
+@keyframes christmas-glint {
+  from { box-shadow: 0 0 0 1px #ffde928c, 0 0 14px #ffd777a6; }
+  to { box-shadow: 0 0 0 9px #ffde9200, 0 0 25px #ffd77700; }
+}
+.christmas-ornament[data-available=false]::before { box-shadow: 0 1px 4px #061e12; }
+.christmas-ornament small { display: none; }
+.christmas-ornament[aria-label$="(Yours)"] span { box-shadow: 0 0 0 1px #dec784; }
+.christmas-dialog {
+  width: min(calc(100% - 28px), 485px);
+  max-height: min(85svh, 680px);
+  overflow: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius);
+  padding: clamp(14px, 4vw, 24px);
+}
+.christmas-dialog::backdrop { background: #071b15ad; }
+.christmas-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.christmas-dialog-heading h2 { font-size: 20px; }
+.christmas-dialog .alert { margin-bottom: 12px; }
+.christmas-dialog form > p { margin: 0; }
+.christmas-star-card {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 17%, #43624a, #142f26 66%);
+  color: #fff4db;
+  padding: 19px;
+  text-align: center;
+  border-radius: 11px;
+  animation: christmas-reveal .6s ease-out both;
+}
+.christmas-star-card::before {
+  content: '';
+  position: absolute;
+  inset: -32px 0 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 12px 14px, #fff2d2 1px, transparent 2px) 0 0 / 54px 38px,
+    radial-gradient(circle at 38px 25px, #fff2d2 1px, transparent 2px) 0 0 / 71px 49px;
+  animation: christmas-star-snow 1s ease-out both;
+}
+.christmas-star-card svg { width: 96px; filter: drop-shadow(0 0 10px #fff0ac); animation: christmas-star-glow .8s ease-out both; }
+@keyframes christmas-star-snow {
+  from { opacity: .7; transform: translateY(-17px); }
+  to { opacity: 0; transform: translateY(24px); }
+}
+@keyframes christmas-star-glow {
+  from { filter: drop-shadow(0 0 24px #fff0ac); }
+  to { filter: drop-shadow(0 0 10px #fff0ac); }
+}
+.christmas-star-card h3 { margin: 0 0 7px; }
+.christmas-star-card p { margin: 0; line-height: 1.65; }
+
+@media (max-width: 700px) {
+  .christmas-menu-footer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); justify-items: start; row-gap: 12px; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  .christmas-secondary { justify-self: end; }
+  .christmas-home .christmas-tree { width: min(100%, 490px, calc((100svh - 190px) * .889)); min-width: min(100%, 295px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .christmas-star-card, .christmas-star-card::before, .christmas-star-card svg { animation: none; }
+  .christmas-menu-button, .christmas-today, .christmas-star-trigger { transition: none; }
+}

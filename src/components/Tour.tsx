@@ -34,25 +34,25 @@ const STEPS: Step[] = [
     body: 'Classboard holds the homework, the timetable and the class files. This takes about a minute, and you can leave it at any point.',
   },
   {
-    route: '#/',
+    route: '#/today',
     target: '[data-tour="day-head"]',
     title: 'The day you are looking at',
     body: 'Today opens on today. The arrows step one day back or forward, and the Today button brings you home again.',
   },
   {
-    route: '#/',
+    route: '#/today',
     target: '[data-tour="due-list"]',
     title: 'What has to be handed in',
     body: 'On today this lists everything due the next school day — the weekend and the national holidays are skipped. On any other day it lists that day’s own work.',
   },
   {
-    route: '#/',
+    route: '#/today',
     target: '[data-tour="calendar"]',
     title: 'The month at a glance',
     body: 'A star marks a test, and a dot marks a project or a longer piece of homework, in its subject’s colour. Green days are school days, sand days are weekends and holidays. Tap any day to see its homework.',
   },
   {
-    route: '#/',
+    route: '#/today',
     target: '[data-tour="message"]',
     title: 'The message for the group',
     body: 'Classboard writes the WeChat message for you: the homework, the reminders and any timetable change. Press Copy, then paste it into the group. Week gives the Sunday preview instead.',
@@ -135,7 +135,7 @@ export default function Tour({ userId, editor, admin, onClose }: { userId: strin
 
   const close = useCallback(() => {
     markSeen(userId)
-    location.hash = '#/'
+    location.hash = '#/today'
     onClose()
   }, [onClose, userId])
 

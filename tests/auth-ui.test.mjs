@@ -21,6 +21,7 @@ registerHooks({
   },
   load(url,context,next) {
     if(url==='test:auth-ui-store') return { format:'module',shortCircuit:true,source:'export const store=globalThis.authUiStore; export const canEdit=a=>a?.role==="editor"||a?.role==="admin"; export const isAdmin=a=>a?.role==="admin";' }
+    if(url.endsWith('.css')) return { format:'module',shortCircuit:true,source:'' }
     if(url.endsWith('.tsx')) return { format:'module',shortCircuit:true,source:transformSync(readFileSync(new URL(url),'utf8'),{ loader:'tsx',jsx:'automatic',format:'esm' }).code }
     return next(url,context)
   },
@@ -67,6 +68,67 @@ async function settleAuth(){ await act(async()=>{ await new Promise(resolve=>set
 async function close(root){ await act(async()=>root.unmount()) }
 async function navigate(hash){ await act(async()=>{ location.replace(hash) }) }
 
+test('a new lantern bloom lets the previous bloom finish', async () => {
+  reset(reader)
+  const root = await mount()
+  const originalElement = globalThis.Element
+  const originalMatchMedia = window.matchMedia
+  globalThis.Element = class TestElement {}
+  window.matchMedia = () => ({ matches: false })
+
+  try {
+    const home = root.root.findByProps({ className: 'christmas-home' })
+    const bloomNodes = () => root.root.findAllByProps({ className: 'christmas-lantern-bloom' })
+    const click = x => home.props.onPointerDown({
+      isPrimary: true, button: 0, clientX: x, clientY: 120,
+      currentTarget: { getBoundingClientRect: () => ({ left: 0, top: 0 }) },
+    })
+    act(() => { click(20); click(100) })
+    assert.deepEqual(bloomNodes().map(node => node.props.style.left), [20, 100])
+    act(() => bloomNodes()[0].props.onAnimationEnd())
+    assert.deepEqual(bloomNodes().map(node => node.props.style.left), [100])
+    act(() => bloomNodes()[0].props.onAnimationEnd())
+    assert.equal(bloomNodes().length, 0)
+  } finally {
+    globalThis.Element = originalElement
+    window.matchMedia = originalMatchMedia
+    await close(root)
+  }
+})
+
+test('the Christmas tree shows only received presents, using each inbox gift design', async () => {
+  const store = globalThis.authUiStore
+  const originalChristmas = store.christmas
+  const wrapping = ['holly', 'snow', 'star', 'holly', 'snow', 'star']
+  const presents = wrapping.map((design, index) => ({
+    id: `gift-${index}`, design, opened: false, reported: false,
+  }))
+  try {
+    for (const inbox of [[], presents.slice(0, 1), presents.slice(0, 2), presents]) {
+      reset(reader)
+      store.christmas = { state: async () => ({
+        unlocked: false, unlock_at: '2026-12-25T00:00:00+08:00', server_now: '2026-12-08T10:00:00+08:00',
+        directory: [], participant: null, inbox,
+        sent: [{ id: 'sent', design: 'star', recipient_name: 'Classmate', wish: 'Merry Christmas!' }],
+      }) }
+      const root = await mount()
+      try {
+        const rows = root.root.findAllByProps({ className: 'christmas-tree-presents' })
+        assert.equal(rows.length, inbox.length ? 1 : 0)
+        if (!rows.length) continue
+        const pile = rows[0].findByProps({ className: 'christmas-gift-pile' })
+        assert.equal(pile.findAllByType('svg').length, Math.min(inbox.length, 5))
+        const overflow = rows[0].findAllByProps({ className: 'christmas-gift-overflow' })
+        assert.equal(overflow.length, inbox.length > 5 ? 1 : 0)
+        assert.deepEqual(
+          rows[0].findAllByType('svg').map(gift => gift.props.className.split(' ')[1]),
+          inbox.map(gift => `gift-${gift.design}`),
+        )
+      } finally { await close(root) }
+    }
+  } finally { store.christmas = originalChristmas }
+})
+
 test('signed-out deep links expose only authentication and fetch no class data',async()=>{
   for(const hash of ['#/','#/materials','#/people','#/post','#/news?view=birthdays','#/school-calendar','#/feedback','#/study-hub?subject=physics&unit=motion&topic=speed']){
     reset(); location.hash=hash
@@ -103,18 +165,23 @@ test('a delayed persisted-session event never flashes the sign-in page',async()=
   } finally { await close(root) }
 })
 
-test('successful login redirects to Today, preserves restored sessions, and signs out',async()=>{
+test('successful login redirects to Home, preserves restored sessions, and signs out',async()=>{
   reset(); location.hash='#/people'
   let root=await mount()
   try {
     await act(async()=>root.root.findByType('form').props.onSubmit({ preventDefault(){} }))
     await settleAuth()
     assert.equal(location.hash,'#/')
-    assert.match(text(root),/Coming Up/)
+    assert.match(text(root),/Go to Today/)
     assert.ok(state.reads.includes('items'))
+    await navigate('#/today')
+    assert.match(text(root),/Coming Up/)
+    await navigate('#/')
     await close(root)
     root=await mount() // Persisted SDK session, as after a refresh.
-    assert.match(text(root),/Coming Up/)
+    assert.match(text(root),/Go to Today/)
+    assert.equal(root.root.findAllByProps({ 'aria-label':'Main navigation' }).length,0)
+    await navigate('#/today')
     const button=root.root.findAllByType('button').find(b=>b.props['aria-label']==='Sign out')
     assert.ok(button,'all roles have a visible, labeled sign-out button')
     await act(async()=>button.props.onClick())
@@ -154,7 +221,7 @@ test('existing account chooses classes once before class data loads',async()=>{
     })
     await act(async()=>root.root.findByType('form').props.onSubmit({preventDefault(){}}))
     assert.deepEqual(state.savedClasses,{ec:'EC(S+1)',ee:'EE(S+2)',math:'Math(S+3)'})
-    assert.match(text(root),/Coming Up/)
+    assert.match(text(root),/Go to Today/)
   } finally { await close(root) }
 })
 
@@ -242,7 +309,7 @@ test('matching signup confirmations create an immediate session without an email
     await act(async()=>root.root.findByType('form').props.onSubmit({ preventDefault(){} }))
     await settleAuth()
     assert.deepEqual(state.signup,{ email:'New@Synthetic.Invalid',password:'synthetic-password',name:'New student',ec:'EC(H)',ee:'EE(H)',math:'Math(S+1)' })
-    assert.match(text(root),/Coming Up/)
+    assert.match(text(root),/Go to Today/)
     assert.doesNotMatch(text(root),/Check your email/)
   } finally { await close(root) }
 })
@@ -335,9 +402,10 @@ test('unified navigation preserves role filtering and accurate badges at every r
     reset({ ...reader,role })
     const root=await mount()
     try {
+      await navigate('#/today')
       const nav=root.root.findByProps({ 'aria-label':'Main navigation' })
       const hrefs=nav.findAllByType('a').map(link=>link.props.href)
-      assert.deepEqual(hrefs,['#/','#/schedule','#/school-calendar','#/materials','#/study-hub','#/news','#/feedback','#/settings',...(role!=='reader'?['#/post']:[]),...(role==='admin'?['#/people']:[])])
+      assert.deepEqual(hrefs,['#/today','#/schedule','#/school-calendar','#/materials','#/study-hub','#/news','#/feedback','#/settings',...(role!=='reader'?['#/post']:[]),...(role==='admin'?['#/people']:[])])
       const badges=root.root.findAll(node=>node.type==='span' && node.props['data-role'])
       assert.ok(badges.length>=2)
       for(const badge of badges) {
