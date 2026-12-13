@@ -71,6 +71,21 @@ const assertReader = async () => {
   assert.equal(isAdmin(account), false)
 }
 
+test('a homeroom teacher without streams keeps their session', async () => {
+  reset({ data: { ...user, ...emptyClasses, role: 'reader', homeroom_teacher: true }, error: null })
+  const original = globalThis.localStorage
+  globalThis.localStorage = { getItem: () => null, setItem() {} }
+  try {
+    const account = await store.currentUser()
+    assert.equal(account.homeroom_teacher, true)
+    assert.equal(canEdit(account), false)
+    assert.equal(state.signOutOptions, undefined)
+  } finally {
+    if (original === undefined) delete globalThis.localStorage
+    else globalThis.localStorage = original
+  }
+})
+
 test('a signed-in user without a profile defaults to reader', async () => {
   reset()
   await assertReader()

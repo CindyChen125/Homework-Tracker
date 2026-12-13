@@ -23,7 +23,7 @@ export default function Settings({ user, onSaved }: { user: Account; onSaved: ()
 
   return <>
     <TopBar user={user} />
-    <header className="page-head"><div className="page-head-text"><h1>Settings</h1><p className="lead">Your account and class preferences.</p></div></header>
+    <header className="page-head"><div className="page-head-text"><h1>Settings</h1><p className="lead">{user.homeroom_teacher ? 'Manage your account.' : 'Your account and class preferences.'}</p></div></header>
     <div className="settings-stack">
       <section className="settings-section" aria-labelledby="appearance-heading">
         <h2 id="appearance-heading">Appearance</h2>
@@ -38,7 +38,7 @@ export default function Settings({ user, onSaved }: { user: Account; onSaved: ()
         <div className="settings-account"><div><span className="field-label">Name</span><p>{user.name || 'Not set'}</p></div><div><span className="field-label">Email</span><p>{user.email}</p></div></div>
       </section>
 
-      <section className="settings-section" aria-labelledby="classes-heading">
+      {!user.homeroom_teacher && <section className="settings-section" aria-labelledby="classes-heading">
         <h2 id="classes-heading">Your classes</h2>
         <p className="small muted">Correct a class if you chose the wrong one. Your homework list updates after saving.</p>
         <form className="settings-form" aria-busy={classBusy} onSubmit={async event => {
@@ -57,7 +57,7 @@ export default function Settings({ user, onSaved }: { user: Account; onSaved: ()
           {classMessage && <p className="alert" role="status">{classMessage}</p>}
           <button className="btn-primary" type="submit" disabled={!classesChanged || classBusy}>{classBusy ? 'Saving…' : 'Save classes'}</button>
         </fieldset></form>
-      </section>
+      </section>}
 
       <section className="settings-section" aria-labelledby="password-heading">
         <h2 id="password-heading">Change password</h2>

@@ -131,6 +131,27 @@ test('latest authentication migration: all class data and files require a sessio
         assert.equal((await db.query('select * from public.student_note_review_status()')).rows.length,0)
       })
     })
+    await t.test('homeroom permission grants all-class homework reads without granting writes', async () => {
+      for (const name of ['20261117_profile_classes', '20261117_homework_visibility', '20261213120000_homeroom_teacher_access']) {
+        await db.exec(sql(`../supabase/migrations/${name}.sql`))
+      }
+      await db.query("update public.profiles set ec_class='EC(S)' where id=$1", [ids.reader])
+      await db.exec("insert into public.items(title,subject,due_date) values('H homework','EC(H)','2026-10-16'),('S homework','EC(S)','2026-10-16')")
+      const homework = async role => as(role, async () =>
+        (await db.query('select subject from public.items order by subject')).rows.map(row => row.subject))
+      assert.deepEqual(await homework('reader'), ['EC(S)', 'Math'])
+      assert.deepEqual(await homework('manager'), ['Math'])
+      await as('reader', async () => {
+        assert.equal((await db.query('update public.profiles set homeroom_teacher=true returning id')).rows.length, 0)
+      })
+      await as('admin', async () => {
+        assert.deepEqual((await db.query('update public.profiles set homeroom_teacher=true where id=$1 returning id', [ids.manager])).rows, [{ id: ids.manager }])
+      })
+      await db.query('update public.profiles set homeroom_teacher=true where id=$1', [ids.manager])
+      assert.deepEqual(await homework('manager'), ['EC(H)', 'EC(S)', 'Math'])
+      assert.deepEqual(await homework('reader'), ['EC(S)', 'Math'])
+      await rejected(() => as('manager', () => db.exec("insert into public.items(title,subject,due_date) values('Attempt','EC(H)','2026-10-16')")))
+    })
   } finally { await db.close() }
 })
 

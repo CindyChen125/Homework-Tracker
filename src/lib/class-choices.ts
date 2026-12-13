@@ -10,6 +10,10 @@ export function validClasses(ec: string, ee: string, math: string) {
   return EC_CLASSES.includes(ec) && EE_CLASSES.includes(ee) && MATH_CLASSES.includes(math)
 }
 
+export function needsClassSelection(user: Pick<Account, 'homeroom_teacher' | 'ec_class' | 'ee_class' | 'math_class'>) {
+  return user.homeroom_teacher !== true && (!user.ec_class || !user.ee_class || !user.math_class)
+}
+
 /** Unmapped/custom subjects remain classwide; mapped streams belong to one class. */
 export function canSeeHomework(subject: string, user: Account) {
   if (user.role === 'admin') return true
@@ -20,5 +24,5 @@ export function canSeeHomework(subject: string, user: Account) {
 }
 
 export function visibleHomework(items: Item[], user: Account) {
-  return items.filter(item => canSeeHomework(item.subject, user))
+  return user.homeroom_teacher === true ? items : items.filter(item => canSeeHomework(item.subject, user))
 }

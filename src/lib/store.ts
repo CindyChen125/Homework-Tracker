@@ -9,6 +9,7 @@ import { demoStudentNotesStore, supabaseStudentNotesStore } from './student-note
 import { demoFeedbackStore, supabaseFeedbackStore } from './feedback-store'
 import { supabaseStudyStore, type StudyStore } from './study-store'
 import { supabaseWeeklyNoticeStore, type WeeklyNoticeStore } from './weekly-notice-store'
+import { needsClassSelection } from './class-choices'
 
 export type ItemType = 'daily' | 'project' | 'test' | 'other'
 
@@ -53,6 +54,7 @@ export interface Account {
   role: Role
   news_manager?: boolean
   weekly_notice_editor?: boolean
+  homeroom_teacher?: boolean
   ec_class?: string | null
   ee_class?: string | null
   math_class?: string | null
@@ -104,6 +106,7 @@ export interface Store {
   setRole(id: string, role: Role): Promise<void>
   setNewsManager(id: string, allowed: boolean): Promise<void>
   setWeeklyNoticeEditor(id: string, allowed: boolean): Promise<void>
+  setHomeroomTeacher(id: string, allowed: boolean): Promise<void>
   /** Permanently removes an Auth account through the admin-only Edge Function. */
   deleteUser(id: string): Promise<DeleteUserResult>
 }
@@ -205,7 +208,13 @@ function supabaseStore(sb: SupabaseClient): Store {
         if (error || !row) return reader
         // Existing signed-in browsers must log in once after this release.
         // The marker is per browser; the database fields remain the source of truth.
-        if ((!row.ec_class || !row.ee_class || !row.math_class) && typeof localStorage !== 'undefined') {
+        const profileClasses = {
+          ...(row.homeroom_teacher === true ? { homeroom_teacher: true } : {}),
+          ec_class: row.ec_class ?? null,
+          ee_class: row.ee_class ?? null,
+          math_class: row.math_class ?? null,
+        }
+        if (needsClassSelection(profileClasses) && typeof localStorage !== 'undefined') {
           const marker = `classboard-classes-login-${user.id}`
           try {
             if (localStorage.getItem(marker) !== 'done') {
@@ -221,9 +230,7 @@ function supabaseStore(sb: SupabaseClient): Store {
           role: row.role === 'editor' || row.role === 'admin' ? row.role : 'reader',
           news_manager: row.news_manager === true,
           ...(row.weekly_notice_editor === true ? { weekly_notice_editor: true } : {}),
-          ec_class: row.ec_class ?? null,
-          ee_class: row.ee_class ?? null,
-          math_class: row.math_class ?? null,
+          ...profileClasses,
         }
       } catch {
         // Rejected/network requests must fail closed too.
@@ -269,6 +276,9 @@ function supabaseStore(sb: SupabaseClient): Store {
     },
     async setWeeklyNoticeEditor(id, allowed) {
       check(await sb.from('profiles').update({ weekly_notice_editor: allowed }).eq('id', id).select('id').single())
+    },
+    async setHomeroomTeacher(id, allowed) {
+      check(await sb.from('profiles').update({ homeroom_teacher: allowed }).eq('id', id).select('id').single())
     },
     async deleteUser(id) {
       const { data, error } = await sb.functions.invoke<DeleteUserResult>('delete-user', {
@@ -423,6 +433,7 @@ function demoStore(): Store {
       write('hw-demo-news-permissions', { ...read<Record<string, boolean>>('hw-demo-news-permissions', {}), [personId]: allowed })
     },
     async setWeeklyNoticeEditor() { throw new Error('Connect Supabase to assign Weekly Notice permissions.') },
+    async setHomeroomTeacher() { throw new Error('Connect Supabase to assign homeroom teacher access.') },
     async deleteUser() {
       throw new Error('Connect Supabase to delete accounts.')
     },

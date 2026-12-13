@@ -21,7 +21,7 @@ import ChooseClasses from './pages/ChooseClasses'
 import Settings from './pages/Settings'
 import { createAuthSession } from './lib/auth-session'
 import { canAccessRoute } from './lib/access'
-import { visibleHomework } from './lib/class-choices'
+import { needsClassSelection, visibleHomework } from './lib/class-choices'
 
 const StudyHub = lazy(() => import('./pages/StudyHub'))
 
@@ -97,8 +97,8 @@ export default function App() {
   }, [auth.status])
   if (auth.status === 'checking') return null
   if (!auth.user) return <Auth error={auth.error} onAuthenticated={session.authenticated} onSignOut={session.signOut} />
-  if (!auth.user.ec_class || !auth.user.ee_class || !auth.user.math_class) return <ChooseClasses onSaved={session.refresh} onSignOut={session.signOut} />
-  return <Classroom key={`${auth.user.id}-${auth.user.role}-${!!auth.user.news_manager}`} user={auth.user} signOut={session.signOut} refreshUser={session.refresh} />
+  if (needsClassSelection(auth.user)) return <ChooseClasses onSaved={session.refresh} onSignOut={session.signOut} />
+  return <Classroom key={`${auth.user.id}-${auth.user.role}-${!!auth.user.news_manager}-${!!auth.user.homeroom_teacher}`} user={auth.user} signOut={session.signOut} refreshUser={session.refresh} />
 }
 
 /** Mounted only after authentication; unmounting clears all fetched class data. */

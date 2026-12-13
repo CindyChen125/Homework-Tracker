@@ -225,6 +225,18 @@ test('existing account chooses classes once before class data loads',async()=>{
   } finally { await close(root) }
 })
 
+test('the homeroom teacher reaches homework and Settings without choosing streams', async () => {
+  reset({ ...reader, homeroom_teacher: true, ec_class: null, ee_class: null, math_class: null })
+  const root = await mount()
+  try {
+    assert.match(text(root), /Go to Today/)
+    assert.ok(state.reads.includes('items'))
+    await navigate('#/settings')
+    assert.equal(root.root.findAllByType(Settings).length, 1)
+    assert.equal(root.root.findAllByType('select').length, 0)
+  } finally { await close(root) }
+})
+
 test('Settings lets a signed-in user correct classes and change password',async()=>{
   reset(reader)
   let refreshed=0

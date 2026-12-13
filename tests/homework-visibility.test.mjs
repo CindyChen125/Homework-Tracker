@@ -19,3 +19,7 @@ test('Admins see every stream; a missing selection never reveals another mapped 
   assert.deepEqual(visibleHomework(items,user).map(item=>item.subject),['History','Other'])
   assert.deepEqual(visibleHomework(items,{...user,role:'admin'}),items)
 })
+
+test('A designated homeroom teacher can see all streams without class selections', () => {
+  assert.deepEqual(visibleHomework(items, { role: 'reader', homeroom_teacher: true }), items)
+})

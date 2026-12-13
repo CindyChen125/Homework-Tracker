@@ -52,12 +52,13 @@ function PeopleManager({ data }: { data: AppData }) {
     }
   }
 
-  const changePermission = async (person: Account, permission: 'news_manager' | 'weekly_notice_editor', allowed: boolean) => {
-    if (busy !== null || person.role === 'admin') return
+  const changePermission = async (person: Account, permission: 'news_manager' | 'weekly_notice_editor' | 'homeroom_teacher', allowed: boolean) => {
+    if (busy !== null || (permission === 'homeroom_teacher' ? person.id === data.user?.id : person.role === 'admin')) return
     setBusy(person.id); setErr(null); setNotice(null)
     try {
       if (permission === 'news_manager') await store.setNewsManager(person.id, allowed)
-      else await store.setWeeklyNoticeEditor(person.id, allowed)
+      else if (permission === 'weekly_notice_editor') await store.setWeeklyNoticeEditor(person.id, allowed)
+      else await store.setHomeroomTeacher(person.id, allowed)
       setPeople(list => list.map(p => p.id === person.id ? { ...p, [permission]: allowed } : p))
     } catch (e) { setErr((e as Error).message) }
     finally { setBusy(null) }
@@ -145,6 +146,12 @@ function PeopleManager({ data }: { data: AppData }) {
                   disabled={busy !== null || p.role === 'admin'}
                   onChange={e => changePermission(p, 'weekly_notice_editor', e.target.checked)} />
                 <span>Weekly Notice editor<span className="small muted">{p.role === 'admin' ? 'Included for admins' : 'Write and edit weekly notices'}</span></span>
+              </label>}
+              {p.homeroom_teacher !== undefined && <label className="news-check person-news-permission">
+                <input type="checkbox" checked={p.homeroom_teacher}
+                  disabled={busy !== null || p.id === data.user?.id}
+                  onChange={e => changePermission(p, 'homeroom_teacher', e.target.checked)} />
+                <span>Homeroom teacher<span className="small muted">Skip class selection and view homework for all classes</span></span>
               </label>}
               <button
                 className="btn danger person-delete"
