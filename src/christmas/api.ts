@@ -1,7 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 export const UNLOCK_AT = '2026-12-25T00:00:00+08:00'
-export const designs = { holly: 'Holly Ribbon', star: 'Golden Star', snow: 'Snow Silk' } as const
+export const designs = {
+  holly: 'Holly Ribbon',
+  star: 'Golden Star',
+  snow: 'Snow Silk',
+  sugarplum: 'Sugarplum Hatbox',
+  candy: 'Candy Cane Parcel',
+  midnight: 'Midnight Velvet',
+} as const
 export type Design = keyof typeof designs
 export type Recipient = { id: string; display_name: string; slot: number; is_self: boolean }
 export type Ornament = Pick<Recipient, 'slot' | 'display_name' | 'is_self'>

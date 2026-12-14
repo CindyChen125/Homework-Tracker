@@ -197,6 +197,18 @@ test('Christmas RPCs keep locked gifts private and enforce eligibility, limits a
       id: editedGift, design: 'holly', opened: false, reported: false,
     })
 
+    await db.exec(readFileSync(new URL('../supabase/migrations/20261214120000_christmas_gift_designs.sql', import.meta.url), 'utf8'))
+    const newDesigns = ['sugarplum', 'candy', 'midnight']
+    for (const design of newDesigns) {
+      await as(1, () => call('send', [to, design, 'A new wrapping']))
+      await as(1, () => call('edit_sent', [editedGift, design, 'Updated Christmas wish']))
+      assert.equal((await as(3, () => call('state'))).inbox.find(p => p.id === editedGift).design, design)
+    }
+    await assert.rejects(as(1, () => call('send', [to, 'unknown', 'Invalid design'])), /gift design/)
+    const inboxDesigns = (await as(3, () => call('state'))).inbox.map(p => p.design)
+    assert.ok(newDesigns.every(design => inboxDesigns.includes(design)))
+    assert.ok(inboxDesigns.includes('snow'))
+
     await now('2026-12-24 16:00:00+00')
     assert.ok((await as(3, () => call('state'))).star_message.includes('Merry Christmas'))
     await assert.rejects(as(1, () => call('edit_sent', [editedGift, 'snow', 'Too late'])), /before they unlock/)

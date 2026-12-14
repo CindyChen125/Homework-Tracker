@@ -151,7 +151,7 @@
 .christmas-characters { text-align: end; }
 .christmas-designs { min-width: 0; border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .christmas-designs legend { margin-bottom: 7px; }
-.christmas-designs label { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 6px 4px; border: 1px solid var(--line); border-radius: var(--radius-sm); text-align: center; color: var(--text-2); font-size: 12px; cursor: pointer; }
+.christmas-designs label { display: grid; min-width: 0; justify-items: center; align-content: start; gap: 3px; padding: 6px 4px; border: 1px solid var(--line); border-radius: var(--radius-sm); text-align: center; color: var(--text-2); font-size: 12px; cursor: pointer; }
 .christmas-designs input { accent-color: var(--accent); }
 .christmas-designs .christmas-gift-art { width: min(100%, 50px); }
 .christmas-gift-art {
@@ -177,6 +177,22 @@
   --ribbon-light: #fff9e9;
   --ribbon: #e9dec3;
   --ribbon-shadow: #b8a98d;
+}
+.christmas-gift-art.gift-sugarplum {
+  --wrap-lit: #b889ad;
+  --wrap: #875575;
+  --wrap-shadow: #54364e;
+  --ribbon-light: #ffe0e7;
+  --ribbon: #df9fb5;
+  --ribbon-shadow: #a37896;
+}
+.christmas-gift-art.gift-midnight {
+  --wrap-lit: #546790;
+  --wrap: #304265;
+  --wrap-shadow: #171f3b;
+  --ribbon-light: #f6fbff;
+  --ribbon: #ccd9ea;
+  --ribbon-shadow: #828faa;
 }
 .christmas-settings { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 14px; }
 .christmas-settings > summary { cursor: pointer; font-weight: 650; color: var(--accent-ink); }

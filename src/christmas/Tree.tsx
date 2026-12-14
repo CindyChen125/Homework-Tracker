@@ -87,25 +87,17 @@ const lights = Array.from({ length: 61 }, (_, i) => {
   return { y, x: 240 + (grain(i + 7) - .5) * (y - 70) * .86, delay: grain(i + 9) * -8 }
 })
 
-type GiftShape = 'box' | 'tall' | 'wide' | 'mini' | 'round'
-const pileShapes = ['tall', 'wide', 'box', 'round', 'mini'] as const
-const pairShapes = ['tall', 'box'] as const
+const giftPileSize = 5
 
-const giftTransforms = {
-  box: undefined,
-  tall: 'translate(14 -10) scale(.68 1.14)',
-  wide: 'translate(-4 20) scale(1.09 .72)',
-  mini: 'translate(17 22) scale(.63 .69)',
-  round: undefined,
-}
-
-export function GiftArt({ design, shape = 'box' }: { design: Design; shape?: GiftShape }) {
+export function GiftArt({ design }: { design: Design }) {
   const paper = useId()
   const satin = useId()
+  const stripes = useId()
   const ribbon = `url(#${satin})`
   const wrap = `url(#${paper})`
-  const shapeClass = shape === 'box' ? '' : ` gift-shape-${shape}`
-  return <svg className={`christmas-gift-art gift-${design}${shapeClass}`} viewBox="0 0 88 78" aria-hidden="true">
+  const parcelWrap = `url(#${stripes})`
+  const shape = design === 'sugarplum' ? 'round' : design === 'candy' ? 'parcel' : design === 'midnight' ? 'tall' : 'box'
+  return <svg className={`christmas-gift-art gift-${design}`} viewBox="0 0 88 78" aria-hidden="true">
     <defs>
       <linearGradient id={paper} x2=".32" y2="1">
         <stop stopColor="var(--wrap-lit)" />
@@ -117,21 +109,38 @@ export function GiftArt({ design, shape = 'box' }: { design: Design; shape?: Gif
         <stop offset=".45" stopColor="var(--ribbon-light)" />
         <stop offset="1" stopColor="var(--ribbon)" />
       </linearGradient>
+      {design === 'candy' && <pattern id={stripes} width="15" height="15" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+        <rect width="15" height="15" fill="#fff0d6" />
+        <path d="M0 0h6v15H0zm8 0h1v15H8z" fill="#b8474e" />
+      </pattern>}
     </defs>
     {shape === 'round' ? <g>
       <ellipse cx="44" cy="72" rx="29" ry="4" fill="#081711" opacity=".36" />
       <path d="M18 36h52v24c0 7-11 12-26 12s-26-5-26-12Z" fill={wrap} />
       <path d="M39 39h10v32q-5 2-10 0Z" fill={ribbon} />
-      <path d="M16 32h56v8c0 6-13 11-28 11s-28-5-28-11Z" fill="var(--wrap-shadow)" />
-      <ellipse cx="44" cy="32" rx="28" ry="10" fill="var(--wrap-lit)" />
-      <path d="m38 42 1-20 11 1-1 19v8H38Z" fill={ribbon} />
-      <path d="M44 29C31 30 24 22 29 17c5-4 12 3 15 12Zm0 0c5-10 11-14 16-10 4 5-4 10-16 10Z"
-        fill="none" stroke={ribbon} strokeWidth="4" />
-      <ellipse cx="44" cy="29" rx="4" ry="3" fill={ribbon} />
-    </g> : <g transform={giftTransforms[shape]}>
+      <g className="gift-lid">
+        <path d="M16 32h56v8c0 6-13 11-28 11s-28-5-28-11Z" fill="var(--wrap-shadow)" />
+        <ellipse cx="44" cy="32" rx="28" ry="10" fill="var(--wrap-lit)" />
+        <path d="m38 42 1-20 11 1-1 19v8H38Z" fill={ribbon} />
+        <path d="M44 29C31 30 24 22 29 17c5-4 12 3 15 12Zm0 0c5-10 11-14 16-10 4 5-4 10-16 10Z"
+          fill="none" stroke={ribbon} strokeWidth="4" />
+        <ellipse cx="44" cy="29" rx="4" ry="3" fill={ribbon} />
+      </g>
+    </g> : shape === 'parcel' ? <g>
+      <ellipse cx="44" cy="69" rx="35" ry="4" fill="#081711" opacity=".36" />
+      <rect x="15" y="30" width="58" height="35" rx="13" fill={parcelWrap} />
+      <path d="M18 54c12 7 36 8 52 0q-3 11-13 11H31q-11 0-13-11Z" fill="#714043" opacity=".24" />
+      <g className="gift-lid">
+        <path d="m20 43-16-12 1 11-3 9 18-2m48-6 16-12-1 11 3 9-18-2" fill={parcelWrap} stroke="var(--wrap-shadow)" />
+        <path d="M19 40q3 6 0 12m50-12q-3 6 0 12" fill="none" stroke={ribbon} strokeWidth="4" />
+        <path d="M22 40q22-11 44 0" fill="none" stroke="#fff8e5" strokeWidth="2" opacity=".6" strokeLinecap="round" />
+      </g>
+    </g> : <g transform={shape === 'tall' ? 'translate(14 -14) scale(.68 1.18)' : undefined}>
       <ellipse cx="44" cy="72" rx="37" ry="4" fill="#081711" opacity=".36" />
       <path d="M12 34h54v36H15q-3 0-3-3Z" fill={`url(#${paper})`} />
       <path d="m66 34 11-5v32q0 3-3 5l-8 4Z" fill="var(--wrap-shadow)" />
+      {design === 'midnight' && <path d="m23 43 1 2 2 1-2 1-1 2-1-2-2-1 2-1Zm31 7 1 3 3 1-3 1-1 3-1-3-3-1 3-1Zm-30 10 1 1.5 2 .5-2 1-1 2-1-2-2-1 2-.5Z"
+        fill="#e5ebff" opacity=".85" />}
       <path d="M34 34h9v36h-9Z" fill={ribbon} />
       <path d="M13 64q20 2 53 3m2-3 7-4" fill="none" stroke="var(--wrap-lit)" strokeOpacity=".48" />
       <path d="M12 36h54l11-6v5l-11 6H12Z" fill="#25150c" opacity=".25" />
@@ -162,7 +171,6 @@ export default function Tree({ ornaments, gifts, available, selected, select, st
   const glow = useId()
   const canopy = useId()
   const bark = useId()
-  const shapes = gifts.length === 2 ? pairShapes : pileShapes
   return <div className="christmas-tree">
     <div className="christmas-scene">
       <svg viewBox="0 0 480 540" aria-hidden="true" className="christmas-tree-art">
@@ -226,15 +234,14 @@ export default function Tree({ ornaments, gifts, available, selected, select, st
     </div>
     {gifts.length > 0 && <div className="christmas-tree-presents" role="img"
       aria-label={gifts.length === 1 ? '1 received present' : `${gifts.length} received presents`}>
-      <div className="christmas-gift-pile" data-count={Math.min(gifts.length, pileShapes.length)}>
-        {gifts.slice(0, pileShapes.length).map((gift, position) => <GiftArt key={gift.id} design={gift.design}
-          shape={gifts.length === 1 ? 'box' : shapes[position]} />)}
+      <div className="christmas-gift-pile" data-count={Math.min(gifts.length, giftPileSize)}>
+        {gifts.slice(0, giftPileSize).map(gift => <GiftArt key={gift.id} design={gift.design} />)}
       </div>
-      {gifts.length > pileShapes.length && <div className="christmas-gift-overflow">
-        {gifts.slice(pileShapes.length).map(gift => <GiftArt key={gift.id} design={gift.design} />)}
+      {gifts.length > giftPileSize && <div className="christmas-gift-overflow">
+        {gifts.slice(giftPileSize).map(gift => <GiftArt key={gift.id} design={gift.design} />)}
       </div>}
     </div>}
   </div>
 }
 
-export const giftName = (design: Design) => designs[design]
+export const giftName = (design: Design) => designs[design] ?? 'Gift'
