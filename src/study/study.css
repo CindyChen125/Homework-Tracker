@@ -1,9 +1,28 @@
 .page-study-hub .lead { max-width: 66ch; }
+.study-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.study-subjects a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font-weight: 600;
+}
+.study-subjects a:hover, .study-subjects a[aria-current] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
 .study-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 2.5fr) minmax(8.5rem, 1fr);
-  gap: 14px;
-  max-width: 700px;
+  max-width: 480px;
   margin: 24px 0 20px;
 }
 .study-layout { display: grid; gap: 14px; align-items: start; }
@@ -120,6 +139,39 @@
 .study-preview h4 { margin: 0 0 8px; }
 .study-preview .study-practice { margin-top: 10px; }
 .study-next { display: flex; flex-wrap: wrap; column-gap: 12px; margin-top: 14px; }
+.study-english-byline { margin: 8px 0 0; }
+.study-english-notes > * + * { margin-top: 12px; }
+.study-english-notes h4 { margin: 0 0 4px; }
+.study-english-notes h3 + * { margin-top: 0; }
+.study-english-quote {
+  margin-inline: 0;
+  padding: 10px 14px;
+  border-inline-start: 2px solid var(--accent-line);
+  background: var(--surface-2);
+}
+.study-english-quote blockquote { margin: 0 0 4px; font-weight: 600; }
+.study-poem {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.study-stanza { margin: 0; padding-inline-start: 2em; }
+.study-stanza + .study-stanza { margin-top: 12px; }
+.study-stanza li:nth-child(odd) { padding-inline-start: 1em; }
+.study-stanza li::marker { color: var(--muted); font-size: 0.85em; }
+.study-poem-mark { color: var(--accent-ink); font-weight: 700; }
+.study-paper > .study-skill-table-section { max-width: none; }
+.study-skill-table { overflow-x: auto; margin-top: 10px; }
+.study-skill-table table { min-width: 620px; width: 100%; border-collapse: collapse; font-size: 13px; }
+.study-skill-table th, .study-skill-table td {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+.study-skill-table th { background: var(--surface-2); }
+.study-skill-focus { background: var(--accent-soft); color: var(--accent-ink); }
 .page-study-hub :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 @media (min-width: 900px) {
@@ -132,5 +184,5 @@
 }
 
 @media (max-width: 480px) {
-  .study-toolbar { grid-template-columns: 1fr; gap: 10px; margin-top: 18px; }
+  .study-toolbar { margin-top: 18px; }
 }
