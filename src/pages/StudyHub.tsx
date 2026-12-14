@@ -5,12 +5,15 @@ import { canEdit, store, type Account } from '../lib/store'
 import { matchesSearch, subjects, topicHref, topics } from '../study/catalog'
 import { Markdown, PracticeList } from '../study/Markdown'
 import ResourceEditor, { groupLabel } from '../study/ResourceEditor'
+import StudyUnits from '../study/StudyUnits'
 import type { SimulationId, StudyResource, Topic } from '../study/types'
 import '../study/study.css'
 
 const route = '#/study-hub'
 const Simulations = lazy(() => import('../study/Simulations'))
+const EnglishStudy = lazy(() => import('../study/english/EnglishStudy'))
 const readLocation = () => new URLSearchParams(location.hash.split('?')[1] ?? '')
+const subjectHref = (subject: string) => route + '?' + new URLSearchParams({ subject })
 const unitHref = (subject: string, unit: string) => route + '?' + new URLSearchParams({ subject, unit })
 
 function TopicLesson({ topic }: { topic: Topic }) {
@@ -70,7 +73,6 @@ function SimulationPanel({ simulation }: { simulation: SimulationId }) {
 export default function StudyHub({ user }: { user: Account }) {
   const [params, setParams] = useState(readLocation)
   const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState('')
   const [resources, setResources] = useState<StudyResource[]>([])
   const [status, setStatus] = useState({ loading: true, error: '' })
   const [editing, setEditing] = useState<StudyResource | 'new' | null>(null)
@@ -80,6 +82,7 @@ export default function StudyHub({ user }: { user: Account }) {
   const loadVersion = useRef(0)
   const destination = useRef<HTMLDetailsElement>(null)
   const sharedStore = store.study
+  const english = params.get('subject') === 'english'
   const editor = canEdit(user)
   const admin = user.role === 'admin'
 
@@ -100,9 +103,10 @@ export default function StudyHub({ user }: { user: Account }) {
   }, [sharedStore])
 
   useEffect(() => {
+    if (english) return
     void reload()
     return () => { loadVersion.current++ }
-  }, [reload])
+  }, [english, reload])
   useEffect(() => {
     const change = () => {
       setParams(readLocation())
@@ -114,7 +118,7 @@ export default function StudyHub({ user }: { user: Account }) {
     return () => window.removeEventListener('hashchange', change)
   }, [])
 
-  const subject = subjects.find(s => s.id === (filter || params.get('subject'))) ?? subjects[0]
+  const subject = subjects.find(s => s.id === params.get('subject')) ?? subjects[0]
   const unit = subject.units.find(u => u.id === params.get('unit')) ?? subject.units[0]
   const entry = topics.find(t => t.subject === subject && t.unit === unit && t.topic.id === params.get('topic'))
   const activeResource = params.get('resource')
@@ -126,15 +130,14 @@ export default function StudyHub({ user }: { user: Account }) {
   useEffect(() => {
     if (activeResource && !status.loading) destination.current?.scrollIntoView({ block: 'start' })
   }, [activeResource, status.loading])
-  const available = topics.filter(t => !filter || t.subject.id === filter)
   const term = search.trim()
-  const topicResults = term ? available.filter(({ subject, unit, topic }) =>
+  const topicResults = term ? topics.filter(({ subject, unit, topic }) =>
     matchesSearch(term, subject.title, unit.title, topic.title, topic.summary, ...topic.concepts,
       ...topic.mistakes, ...(topic.formulas ?? []), topic.example, ...topic.practice.flat())) : []
   const topicResources = entry ? resources.filter(r =>
     r.subject_id === subject.id && r.unit_id === unit.id && r.topic_id === entry.topic.id) : []
   const resourceResults = term ? resources.flatMap(resource => {
-    const location = available.find(t => t.subject.id === resource.subject_id &&
+    const location = topics.find(t => t.subject.id === resource.subject_id &&
       t.unit.id === resource.unit_id && t.topic.id === resource.topic_id)
     return location && matchesSearch(term, resource.title, location.topic.title, resource.body, ...resource.practice.flat())
       ? [{ resource, location }] : []
@@ -142,11 +145,6 @@ export default function StudyHub({ user }: { user: Account }) {
 
   function clearSearch() {
     setSearch('')
-  }
-
-  function selectTopic(subjectId: string) {
-    if (filter && filter !== subjectId) setFilter('')
-    clearSearch()
   }
 
   async function remove(resource: StudyResource) {
@@ -170,49 +168,40 @@ export default function StudyHub({ user }: { user: Account }) {
   return <>
     <TopBar user={user} />
     <header className="page-head"><div className="page-head-text"><h1>Study Hub</h1></div></header>
+    <nav className="study-subjects" aria-label="Study Hub subjects">
+      {subjects.map(s => <a key={s.id} href={subjectHref(s.id)}
+        aria-current={!english && subject === s ? 'page' : undefined}>{s.title}</a>)}
+      <a href={subjectHref('english')} aria-current={english ? 'page' : undefined}>English</a>
+    </nav>
+    {english ? <Suspense fallback={<p className="muted" role="status">Loading English…</p>}>
+      <EnglishStudy passageId={params.get('unit')} />
+    </Suspense> : <>
     <p className="lead">Revise key ideas, work through questions and experiment with interactive physics models.</p>
     <div className="study-toolbar">
-      <label className="field"><span className="field-label">Search Study Hub</span>
+      <label className="field"><span className="field-label">Search Physics</span>
         <input type="search" placeholder="Try “refraction” or “Ohm’s law”" value={search}
           onChange={e => setSearch(e.target.value)} />
-      </label>
-      <label className="field"><span className="field-label">Subject</span>
-        <select value={filter} onChange={e => { setFilter(e.target.value); setEditing(null) }}>
-          <option value="">All subjects</option>
-          {subjects.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
-        </select>
       </label>
     </div>
 
     {term ? <section className="study-results">
       <h2>Search results</h2>
-      {!topicResults.length && !resourceResults.length && !status.loading && <p className="empty">No matches for “{term}”. Try a shorter term or another subject.</p>}
+      {!topicResults.length && !resourceResults.length && !status.loading && <p className="empty">No matches for “{term}”. Try a shorter term.</p>}
       {topicResults.map(result => <a className="study-topic-row" key={topicHref(result)} href={topicHref(result)}
-        onClick={() => selectTopic(result.subject.id)}>
+        onClick={clearSearch}>
         <span><strong>{result.topic.title}</strong><small>{result.subject.title} · {result.unit.title}</small></span>
         <Icon name="right" size={16} />
       </a>)}
       {resourceResults.map(({ resource, location }) => <a className="study-topic-row" key={resource.id}
-        href={topicHref(location) + '&resource=' + resource.id} onClick={() => selectTopic(location.subject.id)}>
+        href={topicHref(location) + '&resource=' + resource.id} onClick={clearSearch}>
         <span><strong>{resource.title}</strong><small>Shared resource · {location.topic.title}</small></span>
         <Icon name="right" size={16} />
       </a>)}
       {status.loading && <p className="muted" role="status">Searching shared resources…</p>}
       {status.error && <p className="alert error" role="alert">{status.error}</p>}
     </section> : <div className="study-layout">
-      <nav className="study-units" aria-label={subject.title + ' units'}>
-        <div className="study-unit-heading"><Icon name="book" size={19} /><h2>{subject.title}</h2>
-          {subject.id === 'physics' && <span>Grades 6–9</span>}
-        </div>
-        <label className="field study-unit-select"><span className="field-label">Unit</span>
-          <select value={unit.id} onChange={e => { location.hash = unitHref(subject.id, e.target.value) }}>
-            {subject.units.map(u => <option key={u.id} value={u.id}>{u.title}</option>)}
-          </select>
-        </label>
-        <ul className="study-unit-list">{subject.units.map(u => <li key={u.id}>
-          <a href={unitHref(subject.id, u.id)} aria-current={u === unit ? 'location' : undefined}>{u.title}</a>
-        </li>)}</ul>
-      </nav>
+      <StudyUnits subject={subject.title} grade="Grades 6–9" label="Unit" current={unit.id}
+        units={subject.units} href={id => unitHref(subject.id, id)} />
 
       {entry ? <article className="study-paper" key={entry.topic.id}>
         <nav className="study-breadcrumb" aria-label="Topic location">
@@ -281,5 +270,6 @@ export default function StudyHub({ user }: { user: Account }) {
         </div>
       </section>}
     </div>}
+    </>}
   </>
 }
