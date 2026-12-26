@@ -28,7 +28,6 @@ export default function SchoolCalendar({ data }: { data: AppData }) {
         </div>
       </header>
       <p className="school-calendar-intro">School dates and events. <a href="#/today">Homework deadlines are on Today.</a></p>
-      <p className="small muted">Dates may change. New Year's Day holiday dates have not yet been announced.</p>
 
       <div className="academic-layout">
         <section className="stack" aria-label="School calendar month">

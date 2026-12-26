@@ -8,6 +8,7 @@ const { fetchAllPages } = await import('../src/lib/pagination.ts')
 const { academicMonthCells, eventsOn, eventsInMonth, shiftAcademicMonth, academicRangeLabel } = await import('../src/lib/academic-calendar.ts')
 const { ACADEMIC_EVENTS } = await import('../src/lib/academic-events.ts')
 const { isSchoolDay, holidayOn, holidayRange } = await import('../src/lib/holidays.ts')
+const { daySlots, DEFAULT_TIMETABLE } = await import('../src/lib/schedule.ts')
 
 test('winter break is inclusive and next-school-day skips its entire month', () => {
   for (const day of ['2027-01-23', '2027-02-01', '2027-02-21']) assert.equal(isSchoolDay(day), false)
@@ -53,14 +54,24 @@ test('month navigation clamps dates and crosses years', () => {
   assert.equal(shiftAcademicMonth('2027-01-01', -1), '2026-12-01')
 })
 
-test('approved calendar has 11 unique events and winter break spans two months', () => {
-  assert.equal(ACADEMIC_EVENTS.length, 11)
-  assert.equal(new Set(ACADEMIC_EVENTS.map(e => e.id)).size, 11)
+test('approved calendar has 13 unique events and winter break spans two months', () => {
+  assert.equal(ACADEMIC_EVENTS.length, 13)
+  assert.equal(new Set(ACADEMIC_EVENTS.map(e => e.id)).size, 13)
   assert.ok(ACADEMIC_EVENTS.every(e => e.start <= e.end))
   assert.equal(eventsInMonth(ACADEMIC_EVENTS, new Date(2026, 10, 1)).length, 3)
   assert.equal(eventsOn(ACADEMIC_EVENTS, '2027-02-21')[0].id, 'winter-holiday-2027')
   assert.equal(eventsOn(ACADEMIC_EVENTS, '2027-02-22').length, 0)
   assert.equal(academicRangeLabel(eventsOn(ACADEMIC_EVENTS, '2027-02-01')[0]), '23 Jan 2027 – 21 Feb 2027')
+})
+
+test('Christmas and New Year closures appear in the calendar and cancel classes', () => {
+  for (const date of ['2026-12-24', '2026-12-25', '2027-01-01']) {
+    assert.equal(isSchoolDay(date), false)
+    assert.deepEqual(daySlots(date, DEFAULT_TIMETABLE, []), [])
+    assert.equal(eventsOn(ACADEMIC_EVENTS, date, 'holiday').length, 1)
+  }
+  assert.equal(nextSchoolDay('2026-12-23'), '2026-12-28')
+  assert.equal(nextSchoolDay('2026-12-31'), '2027-01-04')
 })
 
 const item = (id, due_date, type = 'daily', assigned_date = '2026-10-08') => ({

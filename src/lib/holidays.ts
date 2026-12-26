@@ -34,6 +34,8 @@ export const MAKEUP_DAYS: { date: string; name: string }[] = [
 
 /** School-specific breaks approved separately from the public-holiday timetable. */
 export const SCHOOL_BREAKS: Holiday[] = [
+  { name: 'Christmas', from: '2026-12-24', to: '2026-12-25' },
+  { name: "New Year's Day", from: '2027-01-01', to: '2027-01-01' },
   { name: 'Student winter holiday', from: '2027-01-23', to: '2027-02-21' },
 ]
 
